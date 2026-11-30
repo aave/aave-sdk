@@ -77,6 +77,8 @@ export type UseReserveOracleArgs = ReserveOracleRequest;
 /**
  * Fetch a reserve's oracle: its price source, price, feeds and administration.
  *
+ * The hook does not poll, so refetch (or call `reserveOracle` on an interval) to keep feed freshness current.
+ *
  * This signature supports React Suspense:
  *
  * ```tsx
