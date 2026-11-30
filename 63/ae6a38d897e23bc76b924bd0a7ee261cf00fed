@@ -1,0 +1,47 @@
+packages/client/src/actions/reserve.ts
+  s_a8270ff21c56a3::t_3ac4c93e110b2f 7-8,11
+  s_a8270ff21c56a3::t_bd6266f5fa435a 43-65
+  s_a8270ff21c56a3::t_94bf7cf15afcd0 42
+packages/graphql/src/graphql.ts
+  s_a8270ff21c56a3::t_535c64304ed0ea 28-29
+  s_a8270ff21c56a3::t_2c2dc62428f764 58-59
+packages/graphql/schema.graphql
+  s_a8270ff21c56a3::t_a6d4dc0e78d0d4 1449-1624
+  s_a8270ff21c56a3::t_0a8ff2f8fb5609 1339-1341
+packages/react/src/reserves.test.ts
+  s_a8270ff21c56a3::t_cba91ddd2b03f0 1-4,6,15-28,32-40,42-76,78-83,85-86,88-162
+  s_a8270ff21c56a3::t_2fc42e07479a1f 87
+  s_a8270ff21c56a3::t_3b0ef61da2260b 7-14
+  s_a8270ff21c56a3::t_011f6329063d73 5,41,77,84
+  s_a8270ff21c56a3::t_6766a2986fd464 29-31
+packages/graphql/src/fragments/reserve.ts
+  s_a8270ff21c56a3::t_22cb551fe0206a 338-460
+packages/react/src/reserves.ts
+  s_a8270ff21c56a3::t_7ec74172e5847c 8-9,12
+  s_a8270ff21c56a3::t_91280e91133b7c 75-124
+.changeset/quiet-oracles-read.md
+  s_a8270ff21c56a3::t_4ae0433a3c19d5 1-7
+packages/graphql/src/enums.ts
+  s_a8270ff21c56a3::t_242a1fcf49daa5 76-111
+packages/graphql/src/reserves.ts
+  s_a8270ff21c56a3::t_31e556743e34a2 1-2
+  s_a8270ff21c56a3::t_aed6878170eb98 17-40
+packages/graphql/src/graphql-env.d.ts
+  s_a8270ff21c56a3::t_4e9199117f08a1 92,98-105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "63ae6a38d897e23bc76b924bd0a7ee261cf00fed",
+  "prompts": {},
+  "sessions": {
+    "s_a8270ff21c56a3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9e0b0bca-4dcf-43e3-a23e-b57f8692e504",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Martin Grabina <mgrabina@itba.edu.ar>"
+    }
+  }
+}
