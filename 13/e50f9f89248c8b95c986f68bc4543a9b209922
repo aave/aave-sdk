@@ -1,0 +1,19 @@
+packages/react/src/reserves.ts
+  s_a8270ff21c56a3::t_cc63cba6181945 80-81
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "13e50f9f89248c8b95c986f68bc4543a9b209922",
+  "prompts": {},
+  "sessions": {
+    "s_a8270ff21c56a3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9e0b0bca-4dcf-43e3-a23e-b57f8692e504",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Martin Grabina <mgrabina@itba.edu.ar>"
+    }
+  }
+}
