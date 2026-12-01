@@ -123,6 +123,27 @@ export function approve<
   );
 }
 
+const orderSubmittedListeners = new WeakMap<AaveClient, Set<() => void>>();
+
+/**
+ * Calls `listener` each time an order hook submits an order through `client`.
+ * Returns the unsubscribe function.
+ */
+export function onOrderSubmitted(
+  client: AaveClient,
+  listener: () => void,
+): () => void {
+  let listeners = orderSubmittedListeners.get(client);
+  if (!listeners) {
+    listeners = new Set();
+    orderSubmittedListeners.set(client, listeners);
+  }
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
 /**
  * Submits an order, sending its transaction when the backend returns one.
  */
@@ -132,6 +153,9 @@ export function submit(
   handler: OrderHandler<OrderTransactionRequest>,
 ): ResultAsync<OrderReceipt, OrderError> {
   return submitOrder(client, request).andThen((plan) => {
+    for (const listener of orderSubmittedListeners.get(client) ?? []) {
+      listener();
+    }
     switch (plan.__typename) {
       case 'OrderTransactionRequest':
         return handler(plan)

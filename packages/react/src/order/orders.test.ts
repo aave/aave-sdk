@@ -156,6 +156,33 @@ function respondStatuses(typenames: string[]) {
   });
 }
 
+// Answers each pending-orders poll with the next page of typenames (null fails),
+// repeating the last one.
+function respondPendingPages(pages: (string[] | null)[]) {
+  let calls = 0;
+  return graphql.query(PendingOrdersQuery, ({ variables }) => {
+    requests.push({ op: PendingOrdersQuery, ...variables });
+    const page = pages[Math.min(calls, pages.length - 1)];
+    calls += 1;
+    if (!page) {
+      return HttpResponse.json({ errors: [{ message: 'boom' }] });
+    }
+    return HttpResponse.json({
+      data: {
+        value: {
+          __typename: 'PaginatedOrdersResult',
+          items: page.map((__typename) => ({ __typename, orderId: 'order-1' })),
+          pageInfo: {
+            __typename: 'PaginatedResultInfo',
+            prev: null,
+            next: null,
+          },
+        } as never,
+      },
+    });
+  });
+}
+
 const handler = vi.fn(
   (plan: { __typename: string }): ResultAsync<OrderHandlerResult, never> => {
     switch (plan.__typename) {
@@ -434,30 +461,8 @@ describe('Given the order hooks', () => {
 
   describe(`When '${usePendingOrders.name}' polls an open order and one poll fails`, () => {
     it('Then it keeps polling until the order is final', async () => {
-      const pages = ['OrderOpen', null, 'OrderFulfilled'];
-      let calls = 0;
       server.use(
-        graphql.query(PendingOrdersQuery, ({ variables }) => {
-          requests.push({ op: PendingOrdersQuery, ...variables });
-          const __typename = pages[Math.min(calls, pages.length - 1)];
-          calls += 1;
-          if (!__typename) {
-            return HttpResponse.json({ errors: [{ message: 'boom' }] });
-          }
-          return HttpResponse.json({
-            data: {
-              value: {
-                __typename: 'PaginatedOrdersResult',
-                items: [{ __typename, orderId: 'order-1' }],
-                pageInfo: {
-                  __typename: 'PaginatedResultInfo',
-                  prev: null,
-                  next: null,
-                },
-              } as never,
-            },
-          });
-        }),
+        respondPendingPages([['OrderOpen'], null, ['OrderFulfilled']]),
       );
       const { result } = renderHookWithinContext(() =>
         usePendingOrders({ user }),
@@ -470,6 +475,41 @@ describe('Given the order hooks', () => {
       );
       await new Promise((resolve) => setTimeout(resolve, 50));
 
+      expect(countOf(PendingOrdersQuery)).toBe(3);
+    });
+  });
+
+  describe(`When an order is submitted while '${usePendingOrders.name}' shows no open order`, () => {
+    it('Then it polls again until the new order is final', async () => {
+      server.use(
+        respondPendingPages([[], ['OrderOpen'], ['OrderFulfilled']]),
+        respond(TokenSwapQuoteQuery, {
+          __typename: 'SwapByIntentWithApprovalRequired',
+          quote,
+          approvals: [],
+        }),
+        respond(PrepareOrderQuery, {
+          __typename: 'PreparedOrder',
+          newQuoteId: 'rotated',
+          data: typedData,
+        }),
+        respondMutation(SubmitOrderMutation, receipt),
+      );
+      const { result } = renderHookWithinContext(() => ({
+        pending: usePendingOrders({ user }),
+        order: useTokenSwapOrder(handler),
+      }));
+      await waitFor(() =>
+        expect(result.current.pending.data?.items).toEqual([]),
+      );
+
+      await act(() => result.current.order[0](tokenSwap));
+
+      await waitFor(() =>
+        expect(result.current.pending.data?.items[0]?.__typename).toBe(
+          'OrderFulfilled',
+        ),
+      );
       expect(countOf(PendingOrdersQuery)).toBe(3);
     });
   });

@@ -16,6 +16,7 @@ import type {
   SuspenseResult,
 } from '../helpers';
 import { useSuspendableQuery } from '../helpers';
+import { onOrderSubmitted } from './helpers';
 
 /**
  * Whether an order reached a state it will not leave.
@@ -132,8 +133,15 @@ export function usePendingOrders({
 }: UsePendingOrdersArgs & {
   suspense?: boolean;
 }): SuspendableResult<PaginatedOrdersResult> {
+  const client = useAaveClient();
   const interval = useSwapStatusInterval();
   const [hasOpenOrders, setHasOpenOrders] = useState(false);
+
+  // An order submitted from any hook restarts polling.
+  useEffect(
+    () => onOrderSubmitted(client, () => setHasOpenOrders(true)),
+    [client],
+  );
 
   const result = useSuspendableQuery({
     document: PendingOrdersQuery,
