@@ -152,15 +152,22 @@ export function submit(
   request: SubmitOrderRequest,
   handler: OrderHandler<OrderTransactionRequest>,
 ): ResultAsync<OrderReceipt, OrderError> {
-  return submitOrder(client, request).andThen((plan) => {
+  const notify = () => {
     for (const listener of orderSubmittedListeners.get(client) ?? []) {
       listener();
     }
+  };
+  return submitOrder(client, request).andThen((plan) => {
+    notify();
     switch (plan.__typename) {
       case 'OrderTransactionRequest':
+        // Again once mined: polls while it was pending may have found nothing.
         return handler(plan)
           .andThen(transactionFrom)
-          .map(() => plan.orderReceipt);
+          .map(() => {
+            notify();
+            return plan.orderReceipt;
+          });
 
       case 'OrderReceipt':
         return okAsync(plan);

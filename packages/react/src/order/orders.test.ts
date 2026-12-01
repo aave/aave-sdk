@@ -15,7 +15,7 @@ import {
   chainId,
   evmAddress,
   okAsync,
-  type ResultAsync,
+  ResultAsync,
   signatureFrom,
   txHash,
 } from '@aave/types';
@@ -511,6 +511,66 @@ describe('Given the order hooks', () => {
         ),
       );
       expect(countOf(PendingOrdersQuery)).toBe(3);
+    });
+  });
+
+  describe(`When the order transaction mines after '${usePendingOrders.name}' polled it as missing`, () => {
+    it('Then it polls again once the transaction is mined', async () => {
+      let mined = false;
+      server.use(
+        graphql.query(PendingOrdersQuery, ({ variables }) => {
+          requests.push({ op: PendingOrdersQuery, ...variables });
+          return HttpResponse.json({
+            data: {
+              value: {
+                __typename: 'PaginatedOrdersResult',
+                items: mined
+                  ? [{ __typename: 'OrderFulfilled', orderId: 'order-1' }]
+                  : [],
+                pageInfo: {
+                  __typename: 'PaginatedResultInfo',
+                  prev: null,
+                  next: null,
+                },
+              } as never,
+            },
+          });
+        }),
+        respond(TokenSwapQuoteQuery, {
+          __typename: 'SwapByTransactionWithApprovalRequired',
+          quote,
+          approvals: [],
+        }),
+        respondMutation(SubmitOrderMutation, {
+          __typename: 'OrderTransactionRequest',
+          transaction,
+          orderReceipt: receipt,
+        }),
+      );
+      const slowSend = (plan: { __typename: string }) =>
+        ResultAsync.fromSafePromise(
+          new Promise((resolve) => setTimeout(resolve, 100)),
+        ).andThen(() => {
+          mined = true;
+          return handler(plan);
+        });
+      const { result } = renderHookWithinContext(() => ({
+        pending: usePendingOrders({ user }),
+        order: useTokenSwapOrder(slowSend),
+      }));
+      await waitFor(() =>
+        expect(result.current.pending.data?.items).toEqual([]),
+      );
+
+      // Outside act, so the list re-renders and polls while the tx is pending.
+      const swap = result.current.order[0](tokenSwap);
+
+      await waitFor(() =>
+        expect(result.current.pending.data?.items[0]?.__typename).toBe(
+          'OrderFulfilled',
+        ),
+      );
+      expect((await swap).isOk()).toBe(true);
     });
   });
 
