@@ -1,0 +1,27 @@
+packages/react/src/order/helpers.ts
+  s_7dc6c1464bb543::t_027f18119d9433 126-146,156-158
+packages/react/src/order/orders.test.ts
+  s_7dc6c1464bb543::t_599cac2c8c44c0 465,482-510
+  s_7dc6c1464bb543::t_ab4b81b14a4d57 159-181
+  s_7dc6c1464bb543::t_1ff1d1e6e2eedf 182-185,511-516
+packages/react/src/order/useOrderStatus.ts
+  s_7dc6c1464bb543::t_acd2a6670d7b60 19
+  s_7dc6c1464bb543::t_c12f14a1d07bc1 136,140-144
+  s_7dc6c1464bb543::t_0c8c64a349bf1f 145
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6edf95d3404f6ee7fe6786c6b742d07dfef14670",
+  "prompts": {},
+  "sessions": {
+    "s_7dc6c1464bb543": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dc46cfc5-5dab-4065-bed2-fe981aa233e4",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Martin Grabina <mgrabina@itba.edu.ar>"
+    }
+  }
+}
