@@ -142,11 +142,14 @@ export function usePendingOrders({
     pollInterval: hasOpenOrders ? interval : 0,
   });
 
+  // A failed poll has no page: keep polling on the last page seen.
   const page = result.data;
   useEffect(() => {
-    setHasOpenOrders(
-      page?.items.some((order) => !isTerminalOrderStatus(order)) ?? false,
-    );
+    if (page) {
+      setHasOpenOrders(
+        page.items.some((order) => !isTerminalOrderStatus(order)),
+      );
+    }
   }, [page]);
 
   return result;

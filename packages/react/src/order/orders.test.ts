@@ -3,6 +3,7 @@ import {
   CancelOrderMutation,
   LeverageQuoteQuery,
   OrderStatusQuery,
+  PendingOrdersQuery,
   PrepareCancelOrderQuery,
   PrepareOrderQuery,
   SubmitOrderMutation,
@@ -34,7 +35,7 @@ import { renderHookWithinContext } from '../test-utils';
 import type { OrderHandlerResult } from './helpers';
 import { useCancelOrder } from './useCancelOrder';
 import { useLeverage } from './useLeverage';
-import { useOrderStatus } from './useOrderStatus';
+import { useOrderStatus, usePendingOrders } from './useOrderStatus';
 import { useSupplySwapOrder } from './usePositionSwapOrder';
 import { useSupplySwapQuoteAction } from './useSwapQuotes';
 import { useTokenSwapOrder } from './useTokenSwapOrder';
@@ -428,6 +429,48 @@ describe('Given the order hooks', () => {
       await new Promise((resolve) => setTimeout(resolve, 50));
 
       expect(countOf(OrderStatusQuery)).toBe(3);
+    });
+  });
+
+  describe(`When '${usePendingOrders.name}' polls an open order and one poll fails`, () => {
+    it('Then it keeps polling until the order is final', async () => {
+      const pages = ['OrderOpen', null, 'OrderFulfilled'];
+      let calls = 0;
+      server.use(
+        graphql.query(PendingOrdersQuery, ({ variables }) => {
+          requests.push({ op: PendingOrdersQuery, ...variables });
+          const __typename = pages[Math.min(calls, pages.length - 1)];
+          calls += 1;
+          if (!__typename) {
+            return HttpResponse.json({ errors: [{ message: 'boom' }] });
+          }
+          return HttpResponse.json({
+            data: {
+              value: {
+                __typename: 'PaginatedOrdersResult',
+                items: [{ __typename, orderId: 'order-1' }],
+                pageInfo: {
+                  __typename: 'PaginatedResultInfo',
+                  prev: null,
+                  next: null,
+                },
+              } as never,
+            },
+          });
+        }),
+      );
+      const { result } = renderHookWithinContext(() =>
+        usePendingOrders({ user }),
+      );
+
+      await waitFor(() =>
+        expect(result.current.data?.items[0]?.__typename).toBe(
+          'OrderFulfilled',
+        ),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      expect(countOf(PendingOrdersQuery)).toBe(3);
     });
   });
 
