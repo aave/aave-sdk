@@ -1,0 +1,36 @@
+packages/graphql/src/fragments/orders.ts
+  s_7dc6c1464bb543::t_f3c6f303ed42bf 39-46,56-58,60-64
+packages/react/src/order/orders.test.ts
+  s_7dc6c1464bb543::t_0315c3f689512e 263-298
+packages/client/src/actions/orders.ts
+  s_7dc6c1464bb543::t_2c82913190d0a2 340-342,352-354,364
+  s_7dc6c1464bb543::t_4d8472229367a4 39
+  s_c567431d0a53d6::t_99f02c699d922f 365-366
+packages/react/src/order/helpers.ts
+  s_7dc6c1464bb543::t_bc45a55530b87a 21
+  s_7dc6c1464bb543::t_eeec414ec45799 50-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e3f786fcd617b12f9af517fad44ef58582afffc1",
+  "prompts": {},
+  "sessions": {
+    "s_7dc6c1464bb543": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dc46cfc5-5dab-4065-bed2-fe981aa233e4",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Martin Grabina <mgrabina@itba.edu.ar>"
+    },
+    "s_c567431d0a53d6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9c4ffc85-e380-4f00-84c4-9bb112e779fe",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Martin Grabina <mgrabina@itba.edu.ar>"
+    }
+  }
+}
