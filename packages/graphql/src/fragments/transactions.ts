@@ -1,10 +1,6 @@
 import type { FragmentOf } from 'gql.tada';
 import { type FragmentDocumentFor, graphql } from '../graphql';
-import {
-  DecimalValueFragment,
-  PaginatedResultInfoFragment,
-  TokenAmountFragment,
-} from './common';
+import { DecimalValueFragment, TokenAmountFragment } from './common';
 import { ReserveInfoFragment } from './reserve';
 
 export const TransactionRequestFragment = graphql(
@@ -227,63 +223,4 @@ export const UserLiquidationCallTransactionFragment = graphql(
 );
 export type UserLiquidationCallTransaction = FragmentOf<
   typeof UserLiquidationCallTransactionFragment
->;
-
-export type UserTransactionItem =
-  | UserSupplyTransaction
-  | UserWithdrawTransaction
-  | UserBorrowTransaction
-  | UserRepayTransaction
-  | UserUsageAsCollateralTransaction
-  | UserLiquidationCallTransaction;
-
-export const UserTransactionItemFragment: FragmentDocumentFor<
-  UserTransactionItem,
-  'UserTransactionItem'
-> = graphql(
-  `fragment UserTransactionItem on UserTransactionItem {
-    __typename
-    ... on UserSupplyTransaction {
-      ...UserSupplyTransaction
-    }
-    ... on UserWithdrawTransaction {
-      ...UserWithdrawTransaction
-    }
-    ... on UserBorrowTransaction {
-      ...UserBorrowTransaction
-    }
-    ... on UserRepayTransaction {
-      ...UserRepayTransaction
-    }
-    ... on UserUsageAsCollateralTransaction {
-      ...UserUsageAsCollateralTransaction
-    }
-    ... on UserLiquidationCallTransaction {
-      ...UserLiquidationCallTransaction
-    }
-  }`,
-  [
-    UserSupplyTransactionFragment,
-    UserWithdrawTransactionFragment,
-    UserBorrowTransactionFragment,
-    UserRepayTransactionFragment,
-    UserUsageAsCollateralTransactionFragment,
-    UserLiquidationCallTransactionFragment,
-  ],
-);
-
-export const PaginatedUserTransactionHistoryResultFragment = graphql(
-  `fragment PaginatedUserTransactionHistoryResult on PaginatedUserTransactionHistoryResult {
-    __typename
-    items {
-      ...UserTransactionItem
-    }
-    pageInfo {
-      ...PaginatedResultInfo
-    }
-  }`,
-  [UserTransactionItemFragment, PaginatedResultInfoFragment],
-);
-export type PaginatedUserTransactionHistoryResult = FragmentOf<
-  typeof PaginatedUserTransactionHistoryResultFragment
 >;

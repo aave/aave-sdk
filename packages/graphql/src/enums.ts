@@ -105,6 +105,15 @@ export enum SwapOrderClass {
 }
 
 /**
+ * How a swap in a user's history ended.
+ */
+export enum SwapActivityStatus {
+  Fulfilled = 'FULFILLED',
+  Cancelled = 'CANCELLED',
+  Expired = 'EXPIRED',
+}
+
+/**
  * Whether a leverage order is a market or a limit order.
  */
 export enum OrderClass {

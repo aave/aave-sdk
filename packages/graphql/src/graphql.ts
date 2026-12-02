@@ -38,6 +38,7 @@ import type {
   QuoteAccuracy,
   RepayWithSupplyKind,
   SupplySwapKind,
+  SwapActivityStatus,
   SwapOrderClass,
   TimeWindow,
   TokenSwapKind,
@@ -82,6 +83,7 @@ export const graphql = initGraphQLTada<{
     Signature: Signature;
     String: string;
     SupplySwapKind: SupplySwapKind;
+    SwapActivityStatus: SwapActivityStatus;
     SwapOrderClass: SwapOrderClass;
     SwapQuoteId: SwapQuoteId;
     TokenSwapKind: TokenSwapKind;

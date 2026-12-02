@@ -165,13 +165,41 @@ input BorrowRequest {
 
 """Debt moved from one reserve of a market to another."""
 type BorrowSwap {
-  """The debt repaid"""
+  """
+  The debt repaid. A max order buys a little over the debt to cover interest until it
+  fills, and what the debt didn't need goes to the wallet.
+  """
   sell: PositionAmount!
 
   """The debt borrowed instead"""
   buy: PositionAmount!
   kind: BorrowSwapKind!
   orderClass: SwapOrderClass!
+}
+
+type BorrowSwapActivity {
+  """The order's id"""
+  id: ID!
+
+  """The position's owner, or the wallet that swapped"""
+  user: EvmAddress!
+
+  """
+  When the order filled or was cancelled; an expired order's is when it was placed
+  """
+  timestamp: DateTime!
+
+  """The settlement transaction, null for an order that never settled"""
+  txHash: TxHash
+  chain: Chain!
+  sell: PositionAmount!
+  buy: PositionAmount!
+  kind: BorrowSwapKind!
+
+  """The order on its venue's explorer"""
+  explorerUrl: String!
+  orderClass: SwapOrderClass!
+  status: SwapActivityStatus!
 }
 
 """Which debt a borrow swap quote's amount names."""
@@ -564,6 +592,31 @@ type Leverage {
   returned: TokenAmount
 }
 
+type LeverageActivity {
+  """The order's id"""
+  id: ID!
+
+  """The position's owner, or the wallet that swapped"""
+  user: EvmAddress!
+
+  """
+  When the order filled or was cancelled; an expired order's is when it was placed
+  """
+  timestamp: DateTime!
+
+  """The settlement transaction, null for an order that never settled"""
+  txHash: TxHash
+  chain: Chain!
+  collateral: PositionAmount!
+  debt: PositionAmount!
+  multiplier: BigDecimal!
+
+  """The order on its venue's explorer"""
+  explorerUrl: String!
+  orderClass: SwapOrderClass!
+  status: SwapActivityStatus!
+}
+
 type LeverageApprovalsRequired {
   quote: OrderQuote!
   approvals: [OrderApproval!]!
@@ -872,8 +925,8 @@ input MarketLeverageQuoteInput {
   Target multiplier for the whole position after the order. Must be above the position's
   current multiplier, which every quote returns as `minMultiplier`, and within both the
   liquidation threshold's and the LTV's limits. The swap is sized against estimated costs, so
-  the order lands near the target rather than exactly on it. Omit it to be quoted at a health
-  factor chosen from how closely the two legs track each other.
+  the order lands near the target rather than exactly on it. Omit it to be quoted at 90% of
+  `maxSafeMultiplier`.
   """
   multiplier: BigDecimal
 
@@ -1937,8 +1990,9 @@ type OrderAdapterApproval {
 }
 
 """
-The credit delegation a limit order's adapter instance borrows on. Send it on chain before
-`prepareOrder`, which then takes no `adapterContractSignature`.
+The aToken approval or credit delegation the adapter instance spends, for a limit order or a
+contract wallet. Send it on chain before `prepareOrder`, which then takes no
+`adapterContractSignature`.
 """
 type OrderAdapterTransactionApproval {
   byTransaction: TransactionRequest!
@@ -2228,8 +2282,9 @@ type PositionSwapAdapterContractApproval {
 }
 
 """
-The credit delegation a limit order's adapter instance borrows on. Send it on chain before
-`prepareOrder`, which then takes no `adapterContractSignature`.
+The aToken approval or credit delegation the adapter instance spends, for a limit order or a
+contract wallet. Send it on chain before `prepareOrder`, which then takes no
+`adapterContractSignature`.
 """
 type PositionSwapAdapterTransactionApproval {
   byTransaction: TransactionRequest!
@@ -2262,7 +2317,7 @@ input PrepareOrderRequest {
   adapterContractSignature: Signature
 }
 
-union PrepareOrderResult = PreparedOrder | InsufficientBalanceError
+union PrepareOrderResult = PreparedOrder | InsufficientBalanceError | QuoteExpiredError
 
 type PreparedOrder {
   newQuoteId: OrderQuoteId!
@@ -2314,6 +2369,15 @@ enum QuoteAccuracy {
 
   """Verified price quality - more accurate price (default)"""
   ACCURATE
+}
+
+"""
+The quote's validity ran out before prepare. Quote again, and send any approval the new
+quote asks for, since a position swap's adapter instance changes with each quote.
+"""
+type QuoteExpiredError {
+  """When the quote stopped being valid."""
+  expiredAt: DateTime!
 }
 
 input RepayAmountInput @oneOf {
@@ -2371,7 +2435,10 @@ input RepayRequest {
 
 """Debt repaid with supply of the same market, withdrawn and sold."""
 type RepayWithSupply {
-  """The debt repaid"""
+  """
+  The debt repaid. A max order buys a little over the debt to cover interest until it
+  fills, and what the debt didn't need goes to the wallet.
+  """
   repay: PositionAmount!
 
   """The supply withdrawn to repay it"""
@@ -2382,10 +2449,36 @@ type RepayWithSupply {
   """
   Supply the order withdrew that the swap didn't sell, sent to the user's wallet rather
   than resupplied. The withdrawal covers the quote's worst case, so a better fill leaves
-  some. Null until the order fills, and for a `SUPPLY` order, which fixes the supply it
-  sells and spends all of it.
+  some. Null until the order fills, and for a `SUPPLY` order. A max `SUPPLY` order
+  withdraws a little over what it sells to cover interest until it fills, and that rest
+  also goes to the wallet without showing here.
   """
   returned: ReturnedAmount
+}
+
+type RepayWithSupplyActivity {
+  """The order's id"""
+  id: ID!
+
+  """The position's owner, or the wallet that swapped"""
+  user: EvmAddress!
+
+  """
+  When the order filled or was cancelled; an expired order's is when it was placed
+  """
+  timestamp: DateTime!
+
+  """The settlement transaction, null for an order that never settled"""
+  txHash: TxHash
+  chain: Chain!
+  repay: PositionAmount!
+  supply: PositionAmount!
+  kind: RepayWithSupplyKind!
+
+  """The order on its venue's explorer"""
+  explorerUrl: String!
+  orderClass: SwapOrderClass!
+  status: SwapActivityStatus!
 }
 
 """Which leg a repay-with-supply quote's amount names."""
@@ -2435,6 +2528,12 @@ type Reserve {
 
   """The usd oracle address it is pulling that price from"""
   usdOracleAddress: EvmAddress!
+
+  """
+  The contract the reserve's market oracle reads its price from, and how fresh that price
+  is. Null when the reserve has no price source yet.
+  """
+  oracle: ReserveOracle
 
   """The supply info for the reserve"""
   supplyInfo: ReserveSupplyInfo!
@@ -2595,6 +2694,223 @@ type ReserveIsolationModeConfig {
 
   """Only the amount that is borrowed by the users in isolation"""
   totalBorrows: TokenAmount! @deprecated(reason: "Deprecated in v3.7+: use the selected eMode category's `isolated` flag instead")
+}
+
+type ReserveOracle {
+  """
+  The price source contract the reserve's market oracle names: an adapter, or a Chainlink
+  feed read directly.
+  """
+  address: EvmAddress!
+
+  """
+  Whether the price follows the market, is a constant, or is set by an admin.
+  """
+  kind: ReserveOracleKind!
+
+  """
+  What the contract says it prices, such as `wstETH / USD`. Null when it publishes none.
+  """
+  description: String
+
+  """
+  The oracle's current answer in USD, in its own decimals. Null when an input it needs has
+  no value yet.
+  """
+  price: DecimalValue
+
+  """
+  When the stalest feed in `feeds` last updated, or for `MANUAL` when an admin last set the
+  price. Null for `FIXED`, when any feed has never answered, and for a `MANUAL` price never
+  set since deployment.
+  """
+  lastUpdatedAt: DateTime
+
+  """
+  When the Pendle principal token this oracle prices matures. Null for every other oracle.
+  """
+  maturity: DateTime
+
+  """
+  Who operates the oracle. Chainlink when every feed is a Chainlink feed, a reviewed name
+  otherwise, and null when neither is known.
+  """
+  provider: ReserveOracleProvider
+
+  """
+  The first time a market's oracle named this contract as a price source on this chain, or a
+  reviewed creation date where one is set.
+  """
+  createdAt: DateTime!
+
+  """
+  The transaction that first named this contract as a price source, or a reviewed creation
+  transaction where one is set.
+  """
+  creationTx: TxHash
+
+  """
+  The Chainlink feeds, aggregators and relay sinks the price is composed from, each with its
+  own update time. Empty for a fixed price.
+  """
+  feeds: [ReserveOracleFeed!]!
+
+  """
+  The exchange rates the price multiplies its feeds by, such as `wstETH / stETH` for a capped
+  liquid staking token, each read from its token contract and held under a cap. Null for an
+  oracle with none.
+  """
+  cappedRates: [ReserveOracleCappedRate!]
+
+  """
+  Who can change the oracle contract: its owner, or a name such as `Aave governance`. Null when
+  nobody can, or when its owner has not been read yet.
+  """
+  administration: ReserveOracleAdministration
+
+  """
+  What CoinGecko reports the reserve's underlying token trades at, to set beside `price`.
+  Null on testnets, for a token CoinGecko does not list, and before its first read.
+  """
+  marketPrice: ReserveOracleMarketPrice
+}
+
+type ReserveOracleAdministration {
+  """
+  A name for the administrator, such as `Aave governance`. Null when `owner` is set.
+  """
+  label: String
+
+  """The account that owns the contract. Null when `label` is set."""
+  owner: EvmAddress
+
+  """
+  What kind of account `owner` is. Null when `label` is set, and for an owner not read yet.
+  """
+  ownerKind: ReserveOracleOwnerKind
+
+  """
+  How many of `signers` must approve a transaction. Null unless `owner` is a Safe.
+  """
+  threshold: Int
+
+  """The Safe's signers, newest first. Null unless `owner` is a Safe."""
+  signers: [EvmAddress!]
+}
+
+type ReserveOracleCappedRate {
+  """The contract the rate is read from, such as the wstETH token."""
+  address: EvmAddress!
+
+  """
+  The pair the rate converts, such as `wstETH / stETH`. Null when the oracle does not name it.
+  """
+  description: String
+
+  """The latest rate read, sampled every few minutes."""
+  rate: DecimalValue!
+
+  """
+  The highest rate the oracle accepts right now. Above it, the price uses this instead.
+  """
+  maxRate: DecimalValue!
+
+  """How fast the cap grows, per year."""
+  maxYearlyGrowth: PercentValue!
+
+  """
+  When the rate last changed, to within a few minutes. Null when it has not changed in the
+  last 30 days.
+  """
+  lastChangedAt: DateTime
+}
+
+type ReserveOracleFeed {
+  """
+  The feed contract: a Chainlink proxy, an aggregator read directly, or a relay sink.
+  """
+  address: EvmAddress!
+
+  """What the feed prices, such as `ETH / USD`. Null for a relay sink."""
+  description: String
+
+  """
+  When the feed last updated its answer, as the feed itself reports it. Null before its first.
+  """
+  lastUpdatedAt: DateTime
+
+  """
+  The feed's latest answer in its own units, such as BTC per WBTC for `WBTC / BTC` or USD for
+  `ETH / USD`. A relay sink answers in the units of the price it relays. Null before its first.
+  """
+  answer: DecimalValue
+
+  """
+  The longest the feed goes without an update, in seconds, as its Chainlink configuration sets
+  it. Null for a feed with no Chainlink configuration.
+  """
+  heartbeatSeconds: Int
+
+  """
+  How far the price moves before the feed updates ahead of its heartbeat, as its Chainlink
+  configuration sets it. Null for a feed with no Chainlink configuration, and for one that
+  updates on its heartbeat alone.
+  """
+  deviationThreshold: PercentValue
+
+  """
+  Who can change the feed contract: its owner, or a reviewed name. Null when nobody can, or
+  when its owner has not been read yet.
+  """
+  administration: ReserveOracleAdministration
+}
+
+"""
+Whether a reserve's oracle follows a market, answers a constant, or answers a price an admin
+sets.
+"""
+enum ReserveOracleKind {
+  """Moves with the feeds under it."""
+  MARKET
+
+  """A constant fixed at deployment. It has no feeds and no update time."""
+  FIXED
+
+  """
+  A price an admin sets by hand. It has no feeds; its update time is the last time it was set.
+  """
+  MANUAL
+}
+
+"""A market price for the reserve's underlying token, from CoinGecko."""
+type ReserveOracleMarketPrice {
+  """The price in USD."""
+  price: BigDecimal!
+
+  """
+  When CoinGecko computed the price, which can trail the request by minutes.
+  """
+  lastUpdatedAt: DateTime!
+}
+
+"""What kind of account owns an oracle or feed contract."""
+enum ReserveOracleOwnerKind {
+  """A Safe multisig."""
+  SAFE
+
+  """An externally owned account, with no code."""
+  EOA
+
+  """A contract that is not a Safe."""
+  CONTRACT
+}
+
+type ReserveOracleProvider {
+  """The provider's name, such as `Chainlink`."""
+  name: String!
+
+  """The provider's website. Null when none is set."""
+  url: String
 }
 
 input ReserveRequest {
@@ -2951,6 +3267,31 @@ type SupplySwap {
   orderClass: SwapOrderClass!
 }
 
+type SupplySwapActivity {
+  """The order's id"""
+  id: ID!
+
+  """The position's owner, or the wallet that swapped"""
+  user: EvmAddress!
+
+  """
+  When the order filled or was cancelled; an expired order's is when it was placed
+  """
+  timestamp: DateTime!
+
+  """The settlement transaction, null for an order that never settled"""
+  txHash: TxHash
+  chain: Chain!
+  sell: PositionAmount!
+  buy: PositionAmount!
+  kind: SupplySwapKind!
+
+  """The order on its venue's explorer"""
+  explorerUrl: String!
+  orderClass: SwapOrderClass!
+  status: SwapActivityStatus!
+}
+
 """
 Which supply a limit holds exact: the one sold, or the one supplied instead.
 """
@@ -2966,6 +3307,18 @@ input SupplySwapQuoteRequest @oneOf {
 }
 
 union SupplySwapQuoteResult = PositionSwapByIntentApprovalsRequired | InsufficientLiquidityError | AmountTooSmallError
+
+"""How a settled order ended."""
+enum SwapActivityStatus {
+  """Filled on chain"""
+  FULFILLED
+
+  """Cancelled before it filled"""
+  CANCELLED
+
+  """Past its deadline unfilled"""
+  EXPIRED
+}
 
 type SwapByIntent {
   quote: SwapQuote!
@@ -3107,6 +3460,37 @@ type TokenSwap {
 
   """The token bought"""
   buyCurrency: SwapCurrency!
+}
+
+type TokenSwapActivity {
+  """The order's id"""
+  id: ID!
+
+  """The position's owner, or the wallet that swapped"""
+  user: EvmAddress!
+
+  """
+  When the order filled or was cancelled; an expired order's is when it was placed
+  """
+  timestamp: DateTime!
+
+  """The settlement transaction, null for an order that never settled"""
+  txHash: TxHash
+  chain: Chain!
+  sell: TokenAmount!
+  buy: TokenAmount!
+  kind: TokenSwapKind!
+
+  """The token sold"""
+  sellCurrency: SwapCurrency!
+
+  """The token bought"""
+  buyCurrency: SwapCurrency!
+
+  """The order on its venue's explorer"""
+  explorerUrl: String!
+  orderClass: SwapOrderClass!
+  status: SwapActivityStatus!
 }
 
 enum TokenSwapKind {
@@ -3416,7 +3800,7 @@ input UserTransactionHistoryRequestOrderBy {
   date: OrderDirection
 }
 
-union UserTransactionItem = UserSupplyTransaction | UserWithdrawTransaction | UserBorrowTransaction | UserRepayTransaction | UserUsageAsCollateralTransaction | UserLiquidationCallTransaction
+union UserTransactionItem = UserSupplyTransaction | UserWithdrawTransaction | UserBorrowTransaction | UserRepayTransaction | UserUsageAsCollateralTransaction | UserLiquidationCallTransaction | TokenSwapActivity | SupplySwapActivity | BorrowSwapActivity | RepayWithSupplyActivity | WithdrawSwapActivity | LeverageActivity
 
 """The type of user transaction in the protocol."""
 enum UserTransactionType {
@@ -3437,6 +3821,26 @@ enum UserTransactionType {
 
   """User withdrew supplied assets."""
   WITHDRAW
+
+  """
+  One token for another, outside any position. Shown on every market of its chain.
+  """
+  TOKEN_TO_TOKEN_SWAP
+
+  """A supplied position moved from one reserve to another."""
+  SUPPLY_SWAP
+
+  """A debt moved from one reserve to another."""
+  BORROW_SWAP
+
+  """Debt repaid out of supplied collateral."""
+  REPAY_WITH_SUPPLY
+
+  """A supplied position withdrawn and sold."""
+  WITHDRAW_SWAP
+
+  """Collateral bought with borrowed funds."""
+  LEVERAGE
 }
 
 """
@@ -3586,7 +3990,9 @@ type V3Query {
   prepareOrder(request: PrepareOrderRequest!): PrepareOrderResult!
   orderStatus(request: OrderStatusRequest!): OrderStatus
 
-  """A user's wallet token swap orders, newest first."""
+  """
+  A user's wallet token swaps, wraps and V3 position orders, newest first.
+  """
   pendingOrders(request: PendingOrdersRequest!): PaginatedOrdersResult!
   prepareCancelOrder(request: PrepareCancelOrderRequest!): PrepareCancelOrderResult!
 
@@ -4408,6 +4814,34 @@ type WithdrawSwap {
 
   """The token paid to the wallet"""
   buyCurrency: SwapCurrency!
+}
+
+type WithdrawSwapActivity {
+  """The order's id"""
+  id: ID!
+
+  """The position's owner, or the wallet that swapped"""
+  user: EvmAddress!
+
+  """
+  When the order filled or was cancelled; an expired order's is when it was placed
+  """
+  timestamp: DateTime!
+
+  """The settlement transaction, null for an order that never settled"""
+  txHash: TxHash
+  chain: Chain!
+  withdraw: PositionAmount!
+  buy: TokenAmount!
+  kind: WithdrawSwapKind!
+
+  """The token paid to the wallet"""
+  buyCurrency: SwapCurrency!
+
+  """The order on its venue's explorer"""
+  explorerUrl: String!
+  orderClass: SwapOrderClass!
+  status: SwapActivityStatus!
 }
 
 """
