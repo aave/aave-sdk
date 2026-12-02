@@ -13,7 +13,7 @@ Publishes `@aave` packages as snapshot versions to npm using changesets. Snapsho
 
 ### Pre-flight
 
-- [ ] Confirm the user has a dist-tag in mind (default: `preview`). Ask if not specified.
+- [ ] Confirm the user has a dist-tag in mind (default: `v3-preview`). Ask if not specified. It must start with `v3-`: the V4 SDK publishes the same `@aave/*` names and owns the unprefixed tags.
 - [ ] Run `nvm use` to ensure correct Node.js version
 - [ ] Run `corepack enable` to ensure correct pnpm version
 - [ ] Run `pnpm install` to update dependencies
