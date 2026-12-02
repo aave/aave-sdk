@@ -1,5 +1,11 @@
 # @aave/graphql
 
+## 0.14.0
+
+### Minor Changes
+
+- f85f54e: **feat:** add optional `referralCode` to `SupplyRequest` and `BorrowRequest`
+
 ## 0.13.0
 
 ### Minor Changes
