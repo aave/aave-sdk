@@ -6,11 +6,10 @@ on:
       - main
   workflow_dispatch:
     inputs:
-      run-verify:
-        type: boolean
-        description: 'Run verification after release'
+      tag:
+        description: 'Dist-tag for the snapshot, published as v3-<tag> (e.g. preview, next, canary)'
         required: false
-        default: false
+        default: 'snapshot'
 
 permissions:
   id-token: write
@@ -23,6 +22,7 @@ jobs:
   release:
     name: Release
     runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     steps:
       - name: Checkout Repo
         uses: actions/checkout@v4
@@ -39,10 +39,31 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  verify:
-    needs: release
-    if: ${{ inputs.run-verify && needs.release.outputs.pullRequestNumber != '' }}
-    uses: ./.github/workflows/verify.yml
-    secrets: inherit
-    with:
-      run-acceptance: true
+  snapshot:
+    name: Snapshot Release
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch'
+    env:
+      # The V4 SDK publishes the same @aave package names and uses unprefixed tags.
+      SNAPSHOT_TAG: v3-${{ inputs.tag }}
+
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v4
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Configure npm registry
+        uses: actions/setup-node@v4
+        with:
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Version packages (snapshot)
+        run: pnpm changeset version --snapshot "$SNAPSHOT_TAG"
+
+      - name: Build
+        run: pnpm build
+
+      - name: Publish snapshot
+        run: pnpm changeset publish --tag "$SNAPSHOT_TAG"

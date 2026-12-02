@@ -15,19 +15,25 @@
 
 ## Snapshot Releases
 
-Snapshot releases publish packages for testing without updating the real versions. Run locally:
+Snapshot releases publish packages for testing without updating the real versions. The V4 SDK publishes the same `@aave/*` package names, so V3 dist-tags always start with `v3-`.
+
+**To trigger a snapshot:**
+1. Add changesets for the changes you want to test
+2. Run the Release workflow manually on your branch, optionally with a tag (default `snapshot`, published as `v3-snapshot`)
+
+To publish from your machine instead:
 
 ```bash
-pnpm changeset version --snapshot preview
-pnpm changeset publish --tag preview --no-git-checks
+pnpm changeset version --snapshot v3-preview
+pnpm changeset publish --tag v3-preview --no-git-checks
 ```
 
-Replace `preview` with any dist-tag you want (e.g. `canary`, `next`). Published versions follow the format `0.0.0-<tag>-<timestamp>`.
+Published versions follow the format `0.0.0-<tag>-<timestamp>`.
 
 **To install a snapshot:**
 ```bash
-pnpm add @aave/client@preview           # latest under that tag
-pnpm add @aave/client@0.0.0-preview-20260427120000  # specific version
+pnpm add @aave/client@v3-snapshot           # latest under that tag
+pnpm add @aave/client@0.0.0-v3-snapshot-20261202120000  # specific version
 ```
 
 Do not commit the version bump that `changeset version --snapshot` produces.
