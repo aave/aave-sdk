@@ -1,0 +1,35 @@
+packages/graphql/src/enums.ts
+  s_7dc6c1464bb543::t_c2a6738a5542cf 108-114
+  s_7dc6c1464bb543::t_00c0105669052f 106-107
+packages/graphql/src/fragments/history.ts
+  s_7dc6c1464bb543::t_c2a6738a5542cf 1-283
+packages/graphql/src/fragments/transactions.ts
+  s_7dc6c1464bb543::t_c2a6738a5542cf 3
+packages/graphql/src/graphql.ts
+  s_7dc6c1464bb543::t_c2a6738a5542cf 41,86
+.changeset/tidy-swaps-recall.md
+  s_7dc6c1464bb543::t_c2a6738a5542cf 1-7
+packages/graphql/src/fragments/index.ts
+  s_7dc6c1464bb543::t_c2a6738a5542cf 3
+packages/graphql/schema.graphql
+  s_7dc6c1464bb543::t_c2a6738a5542cf 168-171,180-204,595-619,928-929,1993-1995,2285-2287,2320,2374-2382,2438-2441,2452-2454,2459-2483,2532-2537,2699-2915,3270-3294,3311-3322,3465-3495,3803,3824-3843,3993-3995,4819-4845
+  s_7dc6c1464bb543::t_7f68117d791cde 4846
+packages/graphql/src/graphql-env.d.ts
+  s_7dc6c1464bb543::t_c2a6738a5542cf 23,72,194,198,204,208,215-222,251,255,274,305-306,357
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2f5c85af63f25ba94d67e692646749d4e16ac993",
+  "prompts": {},
+  "sessions": {
+    "s_7dc6c1464bb543": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dc46cfc5-5dab-4065-bed2-fe981aa233e4",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Martin Grabina <mgrabina@itba.edu.ar>"
+    }
+  }
+}
