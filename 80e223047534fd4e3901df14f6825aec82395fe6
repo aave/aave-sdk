@@ -1,0 +1,23 @@
+.claude/skills/publish/SKILL.md
+  s_998d350b3c0ced::t_62fbc560ffcbac 54
+  s_998d350b3c0ced::t_1b2b298a84f0af 29-30
+  s_998d350b3c0ced::t_45746a3f3ba81e 39,41-43,45-46
+  s_998d350b3c0ced::t_cb99c955b06088 60-64
+  s_998d350b3c0ced::t_1ea327379c5b1e 10-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "80e223047534fd4e3901df14f6825aec82395fe6",
+  "prompts": {},
+  "sessions": {
+    "s_998d350b3c0ced": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "42db0fb5-917e-4ce0-9c69-3133e852d681",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Mark Grothe <grothem@gmail.com>"
+    }
+  }
+}
