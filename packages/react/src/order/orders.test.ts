@@ -260,6 +260,42 @@ describe('Given the order hooks', () => {
     });
   });
 
+  describe(`When the quote expires before '${useTokenSwapOrder.name}' prepares the order`, () => {
+    it('Then it fails with a QuoteExpiredError validation error and submits nothing', async () => {
+      server.use(
+        respond(TokenSwapQuoteQuery, {
+          __typename: 'SwapByIntentWithApprovalRequired',
+          quote,
+          approvals: [
+            {
+              __typename: 'Erc20Approval',
+              byTransaction: transaction,
+              byPermit: permit,
+            },
+          ],
+        }),
+        respond(PrepareOrderQuery, {
+          __typename: 'QuoteExpiredError',
+          expiredAt: '2026-12-02T12:00:00Z',
+        }),
+        respondMutation(SubmitOrderMutation, receipt),
+      );
+      const { result } = renderHookWithinContext(() =>
+        useTokenSwapOrder(handler),
+      );
+
+      const outcome = await act(() => result.current[0](tokenSwap));
+
+      const error = outcome._unsafeUnwrapErr();
+      expect(error.name).toBe('ValidationError');
+      expect(error.cause).toMatchObject({
+        __typename: 'QuoteExpiredError',
+        expiredAt: '2026-12-02T12:00:00Z',
+      });
+      expect(requestOf(SubmitOrderMutation)).toBeUndefined();
+    });
+  });
+
   describe(`When '${useTokenSwapOrder.name}' gets a transaction quote`, () => {
     it('Then it sends the approval, submits by transaction and sends the order transaction', async () => {
       server.use(

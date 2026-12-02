@@ -36,6 +36,7 @@ import {
   type PreparedOrder,
   PrepareOrderQuery,
   type PrepareOrderRequest,
+  type QuoteExpiredError,
   RepayWithSupplyQuoteQuery,
   type RepayWithSupplyQuoteRequest,
   SubmitOrderMutation,
@@ -336,6 +337,9 @@ export function swappableTokens(
  * );
  * ```
  *
+ * A `QuoteExpiredError` means the quote ran out while its approvals were signed:
+ * get a fresh quote and redo its approvals.
+ *
  * @param client - Aave client.
  * @param request - The quote id, and the permit or adapter signature when the quote asked for one.
  * @returns The order typed data and the quote id to submit it with.
@@ -345,7 +349,9 @@ export function prepareOrder(
   request: PrepareOrderRequest,
 ): ResultAsync<
   PreparedOrder,
-  ValidationError<InsufficientBalanceError> | UnexpectedError
+  | ValidationError<InsufficientBalanceError>
+  | ValidationError<QuoteExpiredError>
+  | UnexpectedError
 > {
   return client.query(PrepareOrderQuery, { request }).andThen((result) => {
     switch (result.__typename) {
@@ -353,6 +359,9 @@ export function prepareOrder(
         return okAsync(result);
 
       case 'InsufficientBalanceError':
+        return ValidationError.fromGqlNode(result).asResultAsync();
+
+      case 'QuoteExpiredError':
         return ValidationError.fromGqlNode(result).asResultAsync();
 
       default:

@@ -36,6 +36,14 @@ export const PreparedOrderFragment = graphql(
 );
 export type PreparedOrder = FragmentOf<typeof PreparedOrderFragment>;
 
+export const QuoteExpiredErrorFragment = graphql(
+  `fragment QuoteExpiredError on QuoteExpiredError {
+    __typename
+    expiredAt
+  }`,
+);
+export type QuoteExpiredError = FragmentOf<typeof QuoteExpiredErrorFragment>;
+
 export const PrepareOrderResultFragment = graphql(
   `fragment PrepareOrderResult on PrepareOrderResult {
     __typename
@@ -45,8 +53,15 @@ export const PrepareOrderResultFragment = graphql(
     ... on InsufficientBalanceError {
       ...InsufficientBalanceError
     }
+    ... on QuoteExpiredError {
+      ...QuoteExpiredError
+    }
   }`,
-  [PreparedOrderFragment, InsufficientBalanceErrorFragment],
+  [
+    PreparedOrderFragment,
+    InsufficientBalanceErrorFragment,
+    QuoteExpiredErrorFragment,
+  ],
 );
 export type PrepareOrderResult = FragmentOf<typeof PrepareOrderResultFragment>;
 

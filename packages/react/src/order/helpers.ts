@@ -18,6 +18,7 @@ import type {
   OrderTypedData,
   PositionSwapApproval,
   PrepareOrderRequest,
+  QuoteExpiredError,
   SubmitOrderRequest,
 } from '@aave/graphql';
 import { okAsync, type ResultAsync, type Signature } from '@aave/types';
@@ -46,7 +47,8 @@ export type OrderHandler<TPlan> = (
 
 export type OrderError =
   | OrderHandlerError
-  | ValidationError<InsufficientBalanceError>;
+  | ValidationError<InsufficientBalanceError>
+  | ValidationError<QuoteExpiredError>;
 
 function isSignature(result: OrderHandlerResult): result is Signature {
   return typeof result === 'string';
