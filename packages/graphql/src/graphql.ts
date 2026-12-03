@@ -25,6 +25,8 @@ import type {
   OperationType,
   OrderDirection,
   PageSize,
+  ReserveOracleKind,
+  ReserveOracleOwnerKind,
   TimeWindow,
   VaultUserActivityTimeWindow,
   VaultUserHistoryAction,
@@ -53,6 +55,8 @@ export const graphql = initGraphQLTada<{
     OperationType: OperationType;
     OrderDirection: OrderDirection;
     PageSize: PageSize;
+    ReserveOracleKind: ReserveOracleKind;
+    ReserveOracleOwnerKind: ReserveOracleOwnerKind;
     RewardId: RewardId;
     Signature: Signature;
     String: string;

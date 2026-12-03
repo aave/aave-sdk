@@ -335,6 +335,129 @@ export const ReserveIncentiveFragment: FragmentDocumentFor<
   ],
 );
 
+export const ReserveOracleAdministrationFragment = graphql(
+  `fragment ReserveOracleAdministration on ReserveOracleAdministration {
+    __typename
+    label
+    owner
+    ownerKind
+    threshold
+    signers
+  }`,
+);
+export type ReserveOracleAdministration = FragmentOf<
+  typeof ReserveOracleAdministrationFragment
+>;
+
+export const ReserveOracleFeedFragment = graphql(
+  `fragment ReserveOracleFeed on ReserveOracleFeed {
+    __typename
+    address
+    description
+    lastUpdatedAt
+    answer {
+      ...DecimalValue
+    }
+    heartbeatSeconds
+    deviationThreshold {
+      ...PercentValue
+    }
+    administration {
+      ...ReserveOracleAdministration
+    }
+  }`,
+  [
+    DecimalValueFragment,
+    PercentValueFragment,
+    ReserveOracleAdministrationFragment,
+  ],
+);
+export type ReserveOracleFeed = FragmentOf<typeof ReserveOracleFeedFragment>;
+
+export const ReserveOracleCappedRateFragment = graphql(
+  `fragment ReserveOracleCappedRate on ReserveOracleCappedRate {
+    __typename
+    address
+    description
+    rate {
+      ...DecimalValue
+    }
+    maxRate {
+      ...DecimalValue
+    }
+    maxYearlyGrowth {
+      ...PercentValue
+    }
+    lastChangedAt
+  }`,
+  [DecimalValueFragment, PercentValueFragment],
+);
+export type ReserveOracleCappedRate = FragmentOf<
+  typeof ReserveOracleCappedRateFragment
+>;
+
+export const ReserveOracleProviderFragment = graphql(
+  `fragment ReserveOracleProvider on ReserveOracleProvider {
+    __typename
+    name
+    url
+  }`,
+);
+export type ReserveOracleProvider = FragmentOf<
+  typeof ReserveOracleProviderFragment
+>;
+
+export const ReserveOracleMarketPriceFragment = graphql(
+  `fragment ReserveOracleMarketPrice on ReserveOracleMarketPrice {
+    __typename
+    price
+    lastUpdatedAt
+  }`,
+);
+export type ReserveOracleMarketPrice = FragmentOf<
+  typeof ReserveOracleMarketPriceFragment
+>;
+
+export const ReserveOracleFragment = graphql(
+  `fragment ReserveOracle on ReserveOracle {
+    __typename
+    address
+    kind
+    description
+    price {
+      ...DecimalValue
+    }
+    lastUpdatedAt
+    maturity
+    marketPrice {
+      ...ReserveOracleMarketPrice
+    }
+    provider {
+      ...ReserveOracleProvider
+    }
+    administration {
+      ...ReserveOracleAdministration
+    }
+    createdAt
+    creationTx
+    feeds {
+      ...ReserveOracleFeed
+    }
+    cappedRates {
+      ...ReserveOracleCappedRate
+    }
+  }`,
+  [
+    DecimalValueFragment,
+    ReserveOracleAdministrationFragment,
+    ReserveOracleFeedFragment,
+    ReserveOracleMarketPriceFragment,
+    ReserveOracleProviderFragment,
+    ReserveOracleCappedRateFragment,
+  ],
+);
+export type ReserveOracle = FragmentOf<typeof ReserveOracleFragment>;
+
 export const ReserveInfoFragment = graphql(
   `fragment ReserveInfo on ReserveInfo {
     __typename

@@ -5,8 +5,11 @@ import {
   CreditDelegateeAllowanceQuery,
   type CreditDelegateeAmountRequest,
   type Reserve,
+  ReserveOracleQuery,
+  type ReserveOracleRequest,
   ReserveQuery,
   type ReserveRequest,
+  type ReserveWithOracle,
   SupplyAPYHistoryQuery,
   type SupplyAPYHistoryRequest,
   type TokenAmount,
@@ -62,6 +65,58 @@ export function useAaveReserve({
 }): SuspendableResult<Reserve | null> {
   return useSuspendableQuery({
     document: ReserveQuery,
+    variables: {
+      request,
+    },
+    suspense,
+  });
+}
+
+export type UseReserveOracleArgs = ReserveOracleRequest;
+
+/**
+ * Fetch a reserve's oracle: its price source, price, feeds and administration.
+ *
+ * The hook does not poll, so refetch (or call `reserveOracle` on an interval) to keep feed freshness current.
+ *
+ * This signature supports React Suspense:
+ *
+ * ```tsx
+ * const { data } = useReserveOracle({
+ *   market: evmAddress('0x87870bca...'),
+ *   underlyingToken: evmAddress('0xa0b86a33...'),
+ *   chainId: chainId(1),
+ *   suspense: true,
+ * });
+ * ```
+ */
+export function useReserveOracle(
+  args: UseReserveOracleArgs & Suspendable,
+): SuspenseResult<ReserveWithOracle | null>;
+
+/**
+ * Fetch a reserve's oracle: its price source, price, feeds and administration.
+ *
+ * ```tsx
+ * const { data, error, loading } = useReserveOracle({
+ *   market: evmAddress('0x87870bca...'),
+ *   underlyingToken: evmAddress('0xa0b86a33...'),
+ *   chainId: chainId(1),
+ * });
+ * ```
+ */
+export function useReserveOracle(
+  args: UseReserveOracleArgs,
+): ReadResult<ReserveWithOracle | null>;
+
+export function useReserveOracle({
+  suspense = false,
+  ...request
+}: UseReserveOracleArgs & {
+  suspense?: boolean;
+}): SuspendableResult<ReserveWithOracle | null> {
+  return useSuspendableQuery({
+    document: ReserveOracleQuery,
     variables: {
       request,
     },
