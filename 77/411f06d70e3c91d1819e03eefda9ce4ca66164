@@ -1,0 +1,30 @@
+.changeset/brave-caps-rise.md
+  s_cea527d24d1bfe::t_13b5193094a0d3 7
+packages/graphql/src/enums.ts
+  s_cea527d24d1bfe::t_23f912dcf83633 76-105
+packages/graphql/schema.graphql
+  s_cea527d24d1bfe::t_0922742a13ec9c 116-135,496-505,1232-1237
+packages/graphql/src/graphql-env.d.ts
+  s_cea527d24d1bfe::t_0922742a13ec9c 19,52,95
+packages/graphql/src/fragments/reserve.ts
+  s_cea527d24d1bfe::t_376a5b430d1050 442-459
+  s_cea527d24d1bfe::t_1a556bb4d9a964 498-500,502-507
+packages/graphql/src/graphql.ts
+  s_cea527d24d1bfe::t_23f912dcf83633 24,46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "77411f06d70e3c91d1819e03eefda9ce4ca66164",
+  "prompts": {},
+  "sessions": {
+    "s_cea527d24d1bfe": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "95195572-8663-4aa9-a318-248309a888f7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Mark Grothe <grothem@gmail.com>"
+    }
+  }
+}
