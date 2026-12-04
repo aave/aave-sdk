@@ -410,6 +410,35 @@ export const ReserveSupplyInfoFragment = graphql(
 );
 export type ReserveSupplyInfo = FragmentOf<typeof ReserveSupplyInfoFragment>;
 
+/**
+ * The rate limiter that automatically raises a reserve's borrow cap as debt
+ * grows, keeping `borrowCap` a step above the current debt.
+ */
+export const DynamicCapFragment = graphql(
+  `fragment DynamicCap on DynamicCap {
+    __typename
+    maxCap {
+      ...TokenAmount
+    }
+    step {
+      ...PercentValue
+    }
+    maxIncrease {
+      ...TokenAmount
+    }
+    minIncrease {
+      ...TokenAmount
+    }
+    updateIntervalSeconds
+    maxNextCap {
+      ...TokenAmount
+    }
+    nextUpdateAt
+  }`,
+  [PercentValueFragment, TokenAmountFragment],
+);
+export type DynamicCap = FragmentOf<typeof DynamicCapFragment>;
+
 export const ReserveBorrowInfoFragment = graphql(
   `fragment ReserveBorrowInfo on ReserveBorrowInfo {
     __typename
@@ -445,8 +474,11 @@ export const ReserveBorrowInfoFragment = graphql(
     }
     borrowingState
     borrowCapReached
+    dynamicCap {
+      ...DynamicCap
+    }
   }`,
-  [PercentValueFragment, TokenAmountFragment],
+  [PercentValueFragment, TokenAmountFragment, DynamicCapFragment],
 );
 export type ReserveBorrowInfo = FragmentOf<typeof ReserveBorrowInfoFragment>;
 
