@@ -4,4 +4,4 @@
 "@aave/react": minor
 ---
 
-**feat:** add `dynamicCap` to `ReserveBorrowInfo`
+**feat:** add `dynamicCap` and `instantBorrowLiquidity` to `ReserveBorrowInfo`

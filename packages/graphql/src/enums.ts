@@ -73,3 +73,33 @@ export enum VaultUserActivityTimeWindow {
   LastYear = 'LAST_YEAR',
   Max = 'MAX',
 }
+
+/**
+ * What stops a larger borrow from a reserve in one transaction.
+ */
+export enum BorrowLimit {
+  /**
+   * The reserve is not active.
+   */
+  INACTIVE = 'INACTIVE',
+  /**
+   * The reserve is paused.
+   */
+  PAUSED = 'PAUSED',
+  /**
+   * The reserve is frozen.
+   */
+  FROZEN = 'FROZEN',
+  /**
+   * Borrowing is disabled on the reserve outside eMode.
+   */
+  BORROWING_DISABLED = 'BORROWING_DISABLED',
+  /**
+   * The borrow cap leaves less than the pool holds.
+   */
+  BORROW_CAP = 'BORROW_CAP',
+  /**
+   * The pool holds less than the borrow cap leaves.
+   */
+  LIQUIDITY = 'LIQUIDITY',
+}

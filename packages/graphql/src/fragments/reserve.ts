@@ -439,6 +439,24 @@ export const DynamicCapFragment = graphql(
 );
 export type DynamicCap = FragmentOf<typeof DynamicCapFragment>;
 
+/**
+ * How much of a reserve anyone can borrow in one transaction right now,
+ * and what stops a larger borrow.
+ */
+export const InstantBorrowLiquidityFragment = graphql(
+  `fragment InstantBorrowLiquidity on InstantBorrowLiquidity {
+    __typename
+    amount {
+      ...TokenAmount
+    }
+    limitedBy
+  }`,
+  [TokenAmountFragment],
+);
+export type InstantBorrowLiquidity = FragmentOf<
+  typeof InstantBorrowLiquidityFragment
+>;
+
 export const ReserveBorrowInfoFragment = graphql(
   `fragment ReserveBorrowInfo on ReserveBorrowInfo {
     __typename
@@ -477,8 +495,16 @@ export const ReserveBorrowInfoFragment = graphql(
     dynamicCap {
       ...DynamicCap
     }
+    instantBorrowLiquidity {
+      ...InstantBorrowLiquidity
+    }
   }`,
-  [PercentValueFragment, TokenAmountFragment, DynamicCapFragment],
+  [
+    PercentValueFragment,
+    TokenAmountFragment,
+    DynamicCapFragment,
+    InstantBorrowLiquidityFragment,
+  ],
 );
 export type ReserveBorrowInfo = FragmentOf<typeof ReserveBorrowInfoFragment>;
 
