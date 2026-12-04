@@ -113,6 +113,26 @@ input BorrowErc20AmountInput {
   value: BigDecimal!
 }
 
+enum BorrowLimit {
+  """The reserve is not active."""
+  INACTIVE
+
+  """The reserve is paused."""
+  PAUSED
+
+  """The reserve is frozen."""
+  FROZEN
+
+  """Borrowing is disabled on the reserve outside eMode."""
+  BORROWING_DISABLED
+
+  """The borrow cap leaves less than the pool holds."""
+  BORROW_CAP
+
+  """The pool holds less than the borrow cap leaves."""
+  LIQUIDITY
+}
+
 type BorrowPointsIncentive {
   id: RewardId!
   program: PointsProgram!
@@ -264,6 +284,47 @@ type DomainData {
   version: String!
   chainId: ChainId!
   verifyingContract: EvmAddress!
+}
+
+type DynamicCap {
+  """
+  The highest the borrow cap can be raised to automatically. Governance can still set the
+  cap above it.
+  """
+  maxCap: TokenAmount!
+
+  """
+  The share of the current debt a raise adds above it, before `minIncrease` and
+  `maxIncrease` bound it.
+  """
+  step: PercentValue!
+
+  """The most a raise sets the cap above the current debt."""
+  maxIncrease: TokenAmount!
+
+  """The least a raise sets the cap above the current debt."""
+  minIncrease: TokenAmount!
+
+  """
+  The shortest time between two raises, in seconds. Null when nothing is set up to raise
+  the cap.
+  """
+  updateIntervalSeconds: Int
+
+  """
+  The highest the next raise can set the borrow cap to at the current debt, never above
+  `maxCap` or the supply cap. An upper bound: a raise can land slightly below it. Null when
+  no raise is possible: the cap is already at or above that level, the reserve is frozen or
+  paused, or nothing is set up to raise the cap.
+  """
+  maxNextCap: TokenAmount
+
+  """
+  The earliest time the next raise can be applied. Null when no raise is due: the debt is
+  still far enough below the cap, the cap is at its maximum, or the reserve is frozen or
+  paused. A time in the past means a raise is due but not yet applied.
+  """
+  nextUpdateAt: DateTime
 }
 
 input ERC712Signature {
@@ -432,6 +493,16 @@ type IncentiveCriteria {
 """
 Indicates the user does not have enough balance to perform the operation.
 """
+type InstantBorrowLiquidity {
+  """
+  The amount. Zero when the reserve is inactive, paused, frozen or not borrowable.
+  """
+  amount: TokenAmount!
+
+  """What stops a larger borrow."""
+  limitedBy: BorrowLimit!
+}
+
 type InsufficientBalanceError {
   """The amount required to do the original transaction"""
   required: DecimalValue!
@@ -1152,6 +1223,18 @@ type ReserveBorrowInfo {
 
   """The borrow cap is now full"""
   borrowCapReached: Boolean!
+
+  """
+  The rate limiter that raises the borrow cap as debt grows, so `borrowCap` stays a step
+  above the debt. Null when none covers this reserve or it cannot be borrowed.
+  """
+  dynamicCap: DynamicCap
+
+  """
+  How much of the reserve anyone can borrow in one transaction now: the lesser of what the
+  borrow cap leaves and what the pool holds, or zero when the reserve can't be borrowed.
+  """
+  instantBorrowLiquidity: InstantBorrowLiquidity!
 }
 
 enum ReserveBorrowingState {
