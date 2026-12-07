@@ -28,6 +28,7 @@ import {
 } from 'gql.tada';
 import type { JsonObject } from 'type-fest';
 import type {
+  BorrowLimit,
   BorrowSwapKind,
   ChainsFilter,
   OperationType,
@@ -59,6 +60,7 @@ export const graphql = initGraphQLTada<{
     BigInt: BigIntString;
     BlockchainData: BlockchainData;
     Boolean: boolean;
+    BorrowLimit: BorrowLimit;
     BorrowSwapKind: BorrowSwapKind;
     ChainsFilter: ChainsFilter;
     ChainId: ChainId;
