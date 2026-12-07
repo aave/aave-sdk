@@ -21,6 +21,7 @@ import {
   type TadaDocumentNode,
 } from 'gql.tada';
 import type {
+  BorrowLimit,
   ChainsFilter,
   OperationType,
   OrderDirection,
@@ -42,6 +43,7 @@ export const graphql = initGraphQLTada<{
     BigInt: BigIntString;
     BlockchainData: BlockchainData;
     Boolean: boolean;
+    BorrowLimit: BorrowLimit;
     ChainsFilter: ChainsFilter;
     ChainId: ChainId;
     Cursor: Cursor;
