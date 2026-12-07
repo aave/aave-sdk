@@ -1,0 +1,50 @@
+packages/react/CHANGELOG.md
+  s_7dc6c1464bb543::t_76b465632713de 3-26
+.claude/skills/snapshot/SKILL.md
+  s_7dc6c1464bb543::t_76b465632713de 16
+AGENTS.md
+  s_7dc6c1464bb543::t_76b465632713de 18-24,27-28,31,35-36
+packages/react/package.json
+  s_7dc6c1464bb543::t_76b465632713de 3
+packages/graphql/schema.graphql
+  s_7dc6c1464bb543::t_a4839bc2c9fee8 402-403
+  s_7dc6c1464bb543::t_76b465632713de 122-141,363-401,614-623,2066-2077
+packages/graphql/src/graphql.ts
+  s_7dc6c1464bb543::t_76b465632713de 31,63
+packages/graphql/src/fragments/reserve.ts
+  s_7dc6c1464bb543::t_76b465632713de 413-459,495-500,502-507
+.github/workflows/release.yml
+  s_7dc6c1464bb543::t_76b465632713de 9-10,12,25,42-69
+packages/graphql/package.json
+  s_7dc6c1464bb543::t_76b465632713de 3
+.github/workflows/pull-request.yml
+  s_7dc6c1464bb543::t_76b465632713de 18-19
+packages/graphql/src/graphql-env.d.ts
+  s_7dc6c1464bb543::t_76b465632713de 20,44,69,174
+packages/graphql/src/enums.ts
+  s_7dc6c1464bb543::t_76b465632713de 168-194
+  s_7dc6c1464bb543::t_1e944b3a9b4170 166-167
+  s_7dc6c1464bb543::t_cc0d3ea74d99fd 195
+packages/client/CHANGELOG.md
+  s_7dc6c1464bb543::t_76b465632713de 3-24
+packages/client/package.json
+  s_7dc6c1464bb543::t_76b465632713de 3
+packages/graphql/CHANGELOG.md
+  s_7dc6c1464bb543::t_76b465632713de 3-14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bad750f37ef04220dfb3f9c7b41f909d29d7ceeb",
+  "prompts": {},
+  "sessions": {
+    "s_7dc6c1464bb543": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dc46cfc5-5dab-4065-bed2-fe981aa233e4",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Martin Grabina <mgrabina@itba.edu.ar>"
+    }
+  }
+}
