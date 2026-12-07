@@ -1,0 +1,19 @@
+.github/workflows/pull-request.yml
+  s_41f828f8d7dc9d::t_47b59699702752 18-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2ca8318b7584b7dfbcbaafaed815571fb29b7db4",
+  "prompts": {},
+  "sessions": {
+    "s_41f828f8d7dc9d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2677eb6c-2620-4382-a134-24c43bb7cc9e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Mark Grothe <grothem@gmail.com>"
+    }
+  }
+}
