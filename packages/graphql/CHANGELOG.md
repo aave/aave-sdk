@@ -1,5 +1,11 @@
 # @aave/graphql
 
+## 0.15.0
+
+### Minor Changes
+
+- 627c155: **feat:** add `dynamicCap` and `instantBorrowLiquidity` to `ReserveBorrowInfo`
+
 ## 0.14.0
 
 ### Minor Changes
