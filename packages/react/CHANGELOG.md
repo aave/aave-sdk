@@ -1,5 +1,17 @@
 # @aave/react
 
+## 0.13.0
+
+### Minor Changes
+
+- c8be9df: **feat:** `reserveOracle` action and `useReserveOracle` hook for `Reserve.oracle`, the reserve's price source with its kind (market, fixed or manual), price, market price, provider, administration, feeds with heartbeat, deviation and latest answer, `cappedRates` with their cap, Pendle maturity and creation
+
+### Patch Changes
+
+- Updated dependencies [c8be9df]
+  - @aave/graphql@0.16.0
+  - @aave/client@0.15.0
+
 ## 0.12.0
 
 ### Minor Changes
