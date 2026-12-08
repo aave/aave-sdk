@@ -19,7 +19,7 @@
     "lint:fix": "biome check --write",
     "new:package": "NODE_OPTIONS='--import tsx' plop --plopfile=plopfile.ts",
     "publish:results": "tsx scripts/publishResults.ts",
-    "release": "pnpm run build && pnpm changeset publish",
+    "release": "pnpm run build && pnpm changeset publish --tag v3-latest",
     "spec": "vitest --project spec",
     "spec:borrow": "vitest --project spec packages/spec/markets/borrow.spec.ts",
     "spec:chains": "vitest --project spec packages/spec/misc/chains.spec.ts",
