@@ -38,6 +38,8 @@ import type {
   PageSize,
   QuoteAccuracy,
   RepayWithSupplyKind,
+  ReserveOracleKind,
+  ReserveOracleOwnerKind,
   SupplySwapKind,
   SwapActivityStatus,
   SwapOrderClass,
@@ -81,6 +83,8 @@ export const graphql = initGraphQLTada<{
     QuoteAccuracy: QuoteAccuracy;
     RepayWithSupplyKind: RepayWithSupplyKind;
     ReserveId: ReserveId;
+    ReserveOracleKind: ReserveOracleKind;
+    ReserveOracleOwnerKind: ReserveOracleOwnerKind;
     RewardId: RewardId;
     Signature: Signature;
     String: string;

@@ -4,8 +4,11 @@ import {
   BorrowAPYHistoryQuery,
   type BorrowAPYHistoryRequest,
   type Reserve,
+  ReserveOracleQuery,
+  type ReserveOracleRequest,
   ReserveQuery,
   type ReserveRequest,
+  type ReserveWithOracle,
   SupplyAPYHistoryQuery,
   type SupplyAPYHistoryRequest,
 } from '@aave/graphql';
@@ -32,6 +35,30 @@ export function reserve(
   request: ReserveRequest,
 ): ResultAsync<Reserve | null, UnexpectedError> {
   return client.query(ReserveQuery, {
+    request,
+  });
+}
+
+/**
+ * Fetches a reserve's oracle: its price source, price, feeds and administration.
+ *
+ * ```ts
+ * const result = await reserveOracle(client, {
+ *   market: evmAddress('0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2'),
+ *   underlyingToken: evmAddress('0xa0b86a33e6441c8c5f0bb9b7e5e1f8bbf5b78b5c'),
+ *   chainId: chainId(1),
+ * });
+ * ```
+ *
+ * @param client - Aave client.
+ * @param request - The reserve request parameters.
+ * @returns The reserve with its oracle, or null if the reserve is not found. The oracle is null when the reserve has no price source yet.
+ */
+export function reserveOracle(
+  client: AaveClient,
+  request: ReserveOracleRequest,
+): ResultAsync<ReserveWithOracle | null, UnexpectedError> {
+  return client.query(ReserveOracleQuery, {
     request,
   });
 }

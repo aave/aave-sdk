@@ -2010,6 +2010,9 @@ type Reserve {
 
   """Get the user state on the reserve"""
   userState: ReserveUserState
+
+  """Null when the reserve has no price source yet."""
+  oracle: ReserveOracle
 }
 
 type ReserveBorrowInfo {
@@ -2133,6 +2136,181 @@ type ReserveIsolationModeConfig {
   totalBorrows: TokenAmount! @deprecated(reason: "Deprecated in v3.7+: use the selected eMode category's `isolated` flag instead")
 }
 
+type ReserveOracle {
+  """The reserve's price source contract (adapter)."""
+  address: EvmAddress!
+  kind: ReserveOracleKind!
+  description: String
+
+  """The oracle's own answer in USD. Null when inputs are missing."""
+  price: DecimalValue
+
+  """
+  Oldest feed update, or for MANUAL the last time an admin set the price. Null for FIXED or when a feed never answered.
+  """
+  lastUpdatedAt: DateTime
+
+  """When the Pendle principal token this oracle prices matures. Null otherwise."""
+  maturity: DateTime
+
+  """
+  First time a curated market's oracle named this address as a reserve's price source on this chain.
+  """
+  createdAt: DateTime!
+
+  """Null until a backfill fills old rows."""
+  creationTx: TxHash
+
+  """
+  Chainlink proxies, aggregators or sinks behind the source. Empty for FIXED.
+  """
+  feeds: [ReserveOracleFeed!]!
+
+  """
+  The exchange rates the price multiplies its feeds by, such as `wstETH / stETH` for a capped
+  liquid staking token, each read from its token contract and held under a cap. Null for an
+  oracle with none.
+  """
+  cappedRates: [ReserveOracleCappedRate!]
+
+  """
+  Who operates the oracle. Chainlink when every feed is a Chainlink feed, a reviewed name
+  otherwise, and null when neither is known.
+  """
+  provider: ReserveOracleProvider
+
+  """
+  Who can change the oracle contract: its owner, or a name such as `Aave governance`. Null when
+  nobody can, or when its owner has not been read yet.
+  """
+  administration: ReserveOracleAdministration
+
+  """
+  What CoinGecko reports the reserve's underlying token trades at, to set beside `price`.
+  Null on testnets, for a token CoinGecko does not list, and before its first read.
+  """
+  marketPrice: ReserveOracleMarketPrice
+}
+
+type ReserveOracleAdministration {
+  """
+  A name for the administrator, such as `Aave governance`. Null when `owner` is set.
+  """
+  label: String
+
+  """The account that owns the contract. Null when `label` is set."""
+  owner: EvmAddress
+
+  """
+  What kind of account `owner` is. Null when `label` is set, and for an owner not read yet.
+  """
+  ownerKind: ReserveOracleOwnerKind
+
+  """
+  How many of `signers` must approve a transaction. Null unless `owner` is a Safe.
+  """
+  threshold: Int
+
+  """The Safe's signers, newest first. Null unless `owner` is a Safe."""
+  signers: [EvmAddress!]
+}
+
+"""
+An exchange rate a reserve's oracle reads from a token contract, such as stETH per wstETH, and
+the cap the oracle holds it under.
+"""
+type ReserveOracleCappedRate {
+  """The contract the rate is read from, such as the wstETH token."""
+  address: EvmAddress!
+
+  """
+  The pair the rate converts, such as `wstETH / stETH`. Null when the oracle does not name it.
+  """
+  description: String
+
+  """The latest rate read, sampled every few minutes."""
+  rate: DecimalValue!
+
+  """
+  The highest rate the oracle accepts right now. Above it, the price uses this instead.
+  """
+  maxRate: DecimalValue!
+
+  """How fast the cap grows, per year."""
+  maxYearlyGrowth: PercentValue!
+
+  """
+  When the rate last changed, to within a few minutes. Null when it has not changed in the
+  last 30 days.
+  """
+  lastChangedAt: DateTime
+}
+
+type ReserveOracleFeed {
+  address: EvmAddress!
+  description: String
+  lastUpdatedAt: DateTime
+
+  """
+  The feed's latest answer in its own units, such as BTC per WBTC for `WBTC / BTC` or USD for
+  `ETH / USD`. A relay sink answers in the units of the price it relays. Null before its first.
+  """
+  answer: DecimalValue
+
+  """
+  The longest the feed goes without an update, in seconds, as its Chainlink configuration sets
+  it. Null for a feed with no Chainlink configuration.
+  """
+  heartbeatSeconds: Int
+
+  """
+  How far the price moves before the feed updates ahead of its heartbeat, as its Chainlink
+  configuration sets it. Null for a feed with no Chainlink configuration, and for one that
+  updates on its heartbeat alone.
+  """
+  deviationThreshold: PercentValue
+
+  """
+  Who can change the feed contract: its owner, or a reviewed name. Null when nobody can, or
+  when its owner has not been read yet.
+  """
+  administration: ReserveOracleAdministration
+}
+
+enum ReserveOracleKind {
+  MARKET
+  FIXED
+  MANUAL
+}
+
+type ReserveOracleMarketPrice {
+  """The price in USD."""
+  price: BigDecimal!
+
+  """
+  When CoinGecko computed the price, which can trail the request by minutes.
+  """
+  lastUpdatedAt: DateTime!
+}
+
+enum ReserveOracleOwnerKind {
+  """A Safe multisig."""
+  SAFE
+
+  """An externally owned account, with no code."""
+  EOA
+
+  """A contract that is not a Safe."""
+  CONTRACT
+}
+
+type ReserveOracleProvider {
+  """The provider's name, such as `Chainlink`."""
+  name: String!
+
+  """The provider's website. Null when none is set."""
+  url: String
+}
 
 input ReserveRequest {
   """The pool address for the market"""
