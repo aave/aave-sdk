@@ -1,0 +1,42 @@
+packages/graphql/src/graphql.ts
+  s_7dc6c1464bb543::t_3f1088b4bd6f8b 41-42
+  s_7dc6c1464bb543::t_6fb2b855338e85 86-87
+packages/client/src/actions/reserve.ts
+  s_7dc6c1464bb543::t_6fb2b855338e85 7-8,11,42-61
+  s_7dc6c1464bb543::t_ce63a2805232d2 62-65
+packages/react/src/reserves.ts
+  s_7dc6c1464bb543::t_6fb2b855338e85 8-9,12,75-119
+  s_7dc6c1464bb543::t_f6f86c2ff92852 120-126
+packages/graphql/src/fragments/reserve.ts
+  s_7dc6c1464bb543::t_6fb2b855338e85 338-460
+packages/graphql/src/graphql-env.d.ts
+  s_7dc6c1464bb543::t_6fb2b855338e85 173,180-187
+packages/graphql/src/reserves.ts
+  s_7dc6c1464bb543::t_6fb2b855338e85 1-2,17-40
+packages/react/src/reserves.test.ts
+  s_7dc6c1464bb543::t_6fb2b855338e85 1-162
+packages/graphql/schema.graphql
+  s_7dc6c1464bb543::t_6fb2b855338e85 2013-2015,2139-2313
+packages/graphql/src/enums.ts
+  s_7dc6c1464bb543::t_6fb2b855338e85 168-201
+  s_7dc6c1464bb543::t_8a2c7784875209 167
+  s_7dc6c1464bb543::t_af4f558672a4a1 202
+.changeset/quiet-oracles-read.md
+  s_7dc6c1464bb543::t_6fb2b855338e85 1-7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "94c146a7df32f58957ca97fb2bc6781f72cb75a8",
+  "prompts": {},
+  "sessions": {
+    "s_7dc6c1464bb543": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dc46cfc5-5dab-4065-bed2-fe981aa233e4",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Martin Grabina <mgrabina@itba.edu.ar>"
+    }
+  }
+}
