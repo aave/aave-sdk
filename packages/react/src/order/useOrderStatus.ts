@@ -1,4 +1,5 @@
 import { DEFAULT_SWAP_STATUS_INTERVAL } from '@aave/client';
+import { isOrderOutcome } from '@aave/client/actions';
 import {
   type OrderStatus,
   OrderStatusQuery,
@@ -17,17 +18,6 @@ import type {
 } from '../helpers';
 import { useSuspendableQuery } from '../helpers';
 import { onOrderSubmitted } from './helpers';
-
-/**
- * Whether an order reached a state it will not leave.
- */
-export function isTerminalOrderStatus(status: OrderStatus): boolean {
-  return (
-    status.__typename === 'OrderFulfilled' ||
-    status.__typename === 'OrderCancelled' ||
-    status.__typename === 'OrderExpired'
-  );
-}
 
 function useSwapStatusInterval(): number {
   const client = useAaveClient();
@@ -84,7 +74,7 @@ export function useOrderStatus({
 
   const status = result.data;
   useEffect(() => {
-    if (status && isTerminalOrderStatus(status)) {
+    if (status && isOrderOutcome(status)) {
       setFinalOrderId(status.orderId);
     }
   }, [status]);
@@ -154,9 +144,7 @@ export function usePendingOrders({
   const page = result.data;
   useEffect(() => {
     if (page) {
-      setHasOpenOrders(
-        page.items.some((order) => !isTerminalOrderStatus(order)),
-      );
+      setHasOpenOrders(page.items.some((order) => !isOrderOutcome(order)));
     }
   }, [page]);
 

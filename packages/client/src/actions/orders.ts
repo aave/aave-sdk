@@ -436,6 +436,17 @@ export function orderStatus(
 export type OrderOutcome = OrderFulfilled | OrderCancelled | OrderExpired;
 
 /**
+ * Whether an order reached a final state.
+ */
+export function isOrderOutcome(status: OrderStatus): status is OrderOutcome {
+  return (
+    status.__typename === 'OrderFulfilled' ||
+    status.__typename === 'OrderCancelled' ||
+    status.__typename === 'OrderExpired'
+  );
+}
+
+/**
  * Polls an order's status until it is fulfilled, cancelled or expired.
  *
  * ```ts
@@ -468,15 +479,10 @@ export function waitForOrderOutcome(
           },
         );
 
-        switch (status?.__typename) {
-          case 'OrderFulfilled':
-          case 'OrderCancelled':
-          case 'OrderExpired':
-            return status;
-
-          default:
-            await delay(swapStatusInterval ?? DEFAULT_SWAP_STATUS_INTERVAL);
+        if (status && isOrderOutcome(status)) {
+          return status;
         }
+        await delay(swapStatusInterval ?? DEFAULT_SWAP_STATUS_INTERVAL);
       }
 
       throw TimeoutError.from(
