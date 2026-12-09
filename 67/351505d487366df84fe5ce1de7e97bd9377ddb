@@ -1,0 +1,34 @@
+packages/react/src/order/useOrderStatus.ts
+  s_7dc6c1464bb543::t_fa295aaebf6cd1 2
+  s_7dc6c1464bb543::t_e335f232d24569 77,147
+packages/client/src/actions/orders.ts
+  s_7dc6c1464bb543::t_b125fc7c3962d9 439-448
+  s_7dc6c1464bb543::t_d79eb318ce85e1 482-483,485
+  s_ae3045cbc2fcc5::t_41cef44fe63cf1 438
+.changeset/bold-swaps-settle.md
+  s_7dc6c1464bb543::t_0a5dac920b5622 1-9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "67351505d487366df84fe5ce1de7e97bd9377ddb",
+  "prompts": {},
+  "sessions": {
+    "s_7dc6c1464bb543": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dc46cfc5-5dab-4065-bed2-fe981aa233e4",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Martin Grabina <mgrabina@itba.edu.ar>"
+    },
+    "s_ae3045cbc2fcc5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bddec105-b2fb-4868-938b-6eb1943b6617",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Martin Grabina <mgrabina@itba.edu.ar>"
+    }
+  }
+}
