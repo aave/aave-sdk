@@ -1696,6 +1696,24 @@ enum PointsProgramKind {
   LOYALTY
 }
 
+"""The kind of position swap."""
+enum PositionSwapType {
+  """From the current supply to the new one."""
+  SUPPLY_SWAP
+
+  """From the current supply to the wallet, in another token."""
+  WITHDRAW_SWAP
+
+  """From the current debt to the new one."""
+  BORROW_SWAP
+
+  """From the debt being repaid to the supply that repays it."""
+  REPAY_WITH_SUPPLY
+
+  """From the debt borrowed to the collateral it buys."""
+  LEVERAGE
+}
+
 type PositionAmount {
   """The reserve the amount is in"""
   reserve: ReserveInfo!
@@ -2013,6 +2031,26 @@ type Reserve {
 
   """Null when the reserve has no price source yet."""
   oracle: ReserveOracle
+
+  """
+  Whether this reserve can be the source of a position swap of `type`. False only when no
+  amount could pass for any account: the market or the asset does not offer it, or the
+  reserve's state, caps or liquidity refuse it.
+  """
+  canSwapFrom(
+    """The kind of position swap."""
+    type: PositionSwapType!
+  ): Boolean!
+
+  """
+  Whether this reserve can be the destination of a position swap of `type`. False only when
+  no amount could pass for any account: the market or the asset does not offer it, or the
+  reserve's state, caps or liquidity refuse it.
+  """
+  canSwapTo(
+    """The kind of position swap."""
+    type: PositionSwapType!
+  ): Boolean!
 }
 
 type ReserveBorrowInfo {
@@ -2380,6 +2418,26 @@ type ReserveUserState {
   Deprecated compatibility field. Use the selected eMode category's `isolated` flag instead.
   """
   isInIsolationMode: Boolean! @deprecated(reason: "Deprecated in v3.7+: use the selected eMode category's `isolated` flag instead")
+
+  """
+  Whether the user can use this reserve as the source of a position swap of `type`. False
+  only when no amount could pass: on top of the reserve's own `canSwapFrom`, the user has
+  nothing to move, or their position refuses it.
+  """
+  canSwapFrom(
+    """The kind of position swap."""
+    type: PositionSwapType!
+  ): Boolean!
+
+  """
+  Whether the user can use this reserve as the destination of a position swap of `type`.
+  False only when no amount could pass: on top of the reserve's own `canSwapTo`, the user's
+  position refuses it.
+  """
+  canSwapTo(
+    """The kind of position swap."""
+    type: PositionSwapType!
+  ): Boolean!
 }
 
 """A token the order sent back to the wallet after it filled."""

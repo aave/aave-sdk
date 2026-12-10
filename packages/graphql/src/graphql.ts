@@ -36,6 +36,7 @@ import type {
   OrderDirection,
   OrderStatusFilter,
   PageSize,
+  PositionSwapType,
   QuoteAccuracy,
   RepayWithSupplyKind,
   ReserveOracleKind,
@@ -80,6 +81,7 @@ export const graphql = initGraphQLTada<{
     OrderQuoteId: OrderQuoteId;
     OrderStatusFilter: OrderStatusFilter;
     PageSize: PageSize;
+    PositionSwapType: PositionSwapType;
     QuoteAccuracy: QuoteAccuracy;
     RepayWithSupplyKind: RepayWithSupplyKind;
     ReserveId: ReserveId;
