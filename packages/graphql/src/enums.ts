@@ -75,6 +75,96 @@ export enum VaultUserActivityTimeWindow {
 }
 
 /**
+ * The quote accuracy level for swap quotes.
+ */
+export enum QuoteAccuracy {
+  /**
+   * Faster response, potentially less accurate price.
+   */
+  Fast = 'FAST',
+  /**
+   * Verified price, potentially slower response.
+   */
+  Accurate = 'ACCURATE',
+}
+
+/**
+ * Which side of a token swap the amount names.
+ */
+export enum TokenSwapKind {
+  Buy = 'BUY',
+  Sell = 'SELL',
+}
+
+/**
+ * Whether an order is a market or a limit order.
+ */
+export enum SwapOrderClass {
+  Market = 'MARKET',
+  Limit = 'LIMIT',
+}
+
+/**
+ * How a swap in a user's history ended.
+ */
+export enum SwapActivityStatus {
+  Fulfilled = 'FULFILLED',
+  Cancelled = 'CANCELLED',
+  Expired = 'EXPIRED',
+}
+
+/**
+ * Whether a leverage order is a market or a limit order.
+ */
+export enum OrderClass {
+  Market = 'MARKET',
+  Limit = 'LIMIT',
+}
+
+/**
+ * Which supply a supply swap holds exact: the one sold, or the one supplied instead.
+ */
+export enum SupplySwapKind {
+  Current = 'CURRENT',
+  New = 'NEW',
+}
+
+/**
+ * Which leg a withdraw swap holds exact: the supply withdrawn, or the token bought.
+ */
+export enum WithdrawSwapKind {
+  Withdraw = 'WITHDRAW',
+  Buy = 'BUY',
+}
+
+/**
+ * Which debt a borrow swap amount names: the debt repaid, or the new debt.
+ */
+export enum BorrowSwapKind {
+  Current = 'CURRENT',
+  New = 'NEW',
+}
+
+/**
+ * Which leg a repay-with-supply amount names: the debt repaid, or the supply withdrawn.
+ */
+export enum RepayWithSupplyKind {
+  Repay = 'REPAY',
+  Supply = 'SUPPLY',
+}
+
+/**
+ * The order statuses to filter pending orders by.
+ */
+export enum OrderStatusFilter {
+  Open = 'OPEN',
+  PendingSignature = 'PENDING_SIGNATURE',
+  Fulfilled = 'FULFILLED',
+  Cancelled = 'CANCELLED',
+  Expired = 'EXPIRED',
+}
+
+/**
  * How a reserve's price source prices the asset.
  */
 export enum ReserveOracleKind {
@@ -138,4 +228,30 @@ export enum BorrowLimit {
    * The pool holds less than the borrow cap leaves.
    */
   LIQUIDITY = 'LIQUIDITY',
+}
+
+/**
+ * The kind of position swap a reserve flag is asked for.
+ */
+export enum PositionSwapType {
+  /**
+   * Current collateral to new collateral.
+   */
+  SupplySwap = 'SUPPLY_SWAP',
+  /**
+   * Collateral withdrawn to a wallet token.
+   */
+  WithdrawSwap = 'WITHDRAW_SWAP',
+  /**
+   * Current debt to new debt.
+   */
+  BorrowSwap = 'BORROW_SWAP',
+  /**
+   * Debt repaid to the collateral that repays it.
+   */
+  RepayWithSupply = 'REPAY_WITH_SUPPLY',
+  /**
+   * Debt borrowed to the collateral bought.
+   */
+  Leverage = 'LEVERAGE',
 }

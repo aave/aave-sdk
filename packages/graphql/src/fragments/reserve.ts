@@ -668,6 +668,16 @@ export const ReserveUserStateFragment = graphql(
     canBeCollateral
     canBeBorrowed
     isInIsolationMode
+    canSwapSupplyFrom: canSwapFrom(type: SUPPLY_SWAP)
+    canSwapSupplyTo: canSwapTo(type: SUPPLY_SWAP)
+    canSwapWithdrawFrom: canSwapFrom(type: WITHDRAW_SWAP)
+    canSwapWithdrawTo: canSwapTo(type: WITHDRAW_SWAP)
+    canSwapBorrowFrom: canSwapFrom(type: BORROW_SWAP)
+    canSwapBorrowTo: canSwapTo(type: BORROW_SWAP)
+    canRepayWithSupply: canSwapFrom(type: REPAY_WITH_SUPPLY)
+    canRepayWithThisSupply: canSwapTo(type: REPAY_WITH_SUPPLY)
+    canLeverage: canSwapFrom(type: LEVERAGE)
+    canLeverageWith: canSwapTo(type: LEVERAGE)
   }`,
   [TokenAmountFragment, EmodeReserveInfoFragment],
 );
@@ -716,6 +726,16 @@ export const ReserveFragment = graphql(
     incentives {
       ...ReserveIncentive
     }
+    canSwapSupplyFrom: canSwapFrom(type: SUPPLY_SWAP)
+    canSwapSupplyTo: canSwapTo(type: SUPPLY_SWAP)
+    canSwapWithdrawFrom: canSwapFrom(type: WITHDRAW_SWAP)
+    canSwapWithdrawTo: canSwapTo(type: WITHDRAW_SWAP)
+    canSwapBorrowFrom: canSwapFrom(type: BORROW_SWAP)
+    canSwapBorrowTo: canSwapTo(type: BORROW_SWAP)
+    canRepayWithSupply: canSwapFrom(type: REPAY_WITH_SUPPLY)
+    canRepayWithThisSupply: canSwapTo(type: REPAY_WITH_SUPPLY)
+    canLeverage: canSwapFrom(type: LEVERAGE)
+    canLeverageWith: canSwapTo(type: LEVERAGE)
     userState {
       ...ReserveUserState
     }

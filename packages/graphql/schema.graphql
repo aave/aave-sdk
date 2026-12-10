@@ -1,5 +1,6 @@
 schema {
   query: V3Query
+  mutation: V3Mutation
 }
 
 type APYSample {
@@ -30,6 +31,11 @@ input AmountInput @oneOf {
 
   """The erc20 amount input"""
   erc20: Erc20AmountInput
+}
+
+"""The amount is too small to trade once the swap's fees are taken."""
+type AmountTooSmallError {
+  reason: String!
 }
 
 """
@@ -175,6 +181,74 @@ input BorrowRequest {
   referral (`0`).
   """
   referralCode: Int
+}
+
+"""Debt moved from one reserve of a market to another."""
+type BorrowSwap {
+  """
+  The debt repaid. A max order buys a little over the debt to cover interest until it
+  fills, and what the debt didn't need goes to the wallet.
+  """
+  sell: PositionAmount!
+
+  """The debt borrowed instead"""
+  buy: PositionAmount!
+  kind: BorrowSwapKind!
+  orderClass: SwapOrderClass!
+}
+
+type BorrowSwapActivity {
+  """The order's id"""
+  id: ID!
+
+  """The position's owner, or the wallet that swapped"""
+  user: EvmAddress!
+
+  """
+  When the order filled or was cancelled; an expired order's is when it was placed
+  """
+  timestamp: DateTime!
+
+  """The settlement transaction, null for an order that never settled"""
+  txHash: TxHash
+  chain: Chain!
+  sell: PositionAmount!
+  buy: PositionAmount!
+  kind: BorrowSwapKind!
+
+  """The order on its venue's explorer"""
+  explorerUrl: String!
+  orderClass: SwapOrderClass!
+  status: SwapActivityStatus!
+}
+
+"""Which debt a borrow swap quote's amount names."""
+enum BorrowSwapKind {
+  """The debt repaid, bought on the DEX"""
+  CURRENT
+
+  """The new debt borrowed to repay it"""
+  NEW
+}
+
+input BorrowSwapQuoteRequest @oneOf {
+  market: MarketDebtSwapQuoteInput
+  limit: LimitDebtSwapQuoteInput
+  fromQuote: FromQuoteDebtSwapQuoteInput
+}
+
+union BorrowSwapQuoteResult = PositionSwapByIntentApprovalsRequired | InsufficientLiquidityError | AmountTooSmallError
+
+input CancelOrderBySignatureInput {
+  id: OrderId!
+  signature: Signature!
+}
+
+union CancelOrderExecutionPlan = TransactionRequest | OrderCancelledResult
+
+input CancelOrderRequest @oneOf {
+  bySignature: CancelOrderBySignatureInput
+  byTransaction: OrderId
 }
 
 type Chain {
@@ -327,6 +401,14 @@ type DynamicCap {
   nextUpdateAt: DateTime
 }
 
+input ERC20PermitSignature {
+  """The permit signature"""
+  value: Signature!
+
+  """The permit deadline"""
+  deadline: Int!
+}
+
 input ERC712Signature {
   """The signature for the erc721"""
   value: Signature!
@@ -415,6 +497,22 @@ input Erc20AmountInput {
   permitSig: ERC712Signature
 }
 
+type Erc20Approval {
+  """Transaction request for the approval"""
+  byTransaction: TransactionRequest!
+
+  """Typed data for the permit signature, when the token supports one"""
+  bySignature: PermitTypedDataResponse
+}
+
+input Erc20Input {
+  """The token address"""
+  address: EvmAddress!
+
+  """The token chain id"""
+  chainId: ChainId!
+}
+
 scalar EvmAddress
 
 """
@@ -451,6 +549,26 @@ type ForkTopUpResponse {
 
   """The tx hash of the newly created transaction"""
   txHash: String
+}
+
+input FromQuoteDebtSwapQuoteInput {
+  quoteId: SwapQuoteId!
+}
+
+input FromQuoteLeverageQuoteInput {
+  quoteId: OrderQuoteId!
+}
+
+input FromQuoteRepayWithSupplyQuoteInput {
+  quoteId: SwapQuoteId!
+}
+
+input FromQuoteSupplySwapQuoteInput {
+  quoteId: SwapQuoteId!
+}
+
+input FromQuoteWithdrawSwapQuoteInput {
+  quoteId: SwapQuoteId!
 }
 
 input HasProcessedKnownTransactionRequest {
@@ -509,6 +627,233 @@ type InsufficientBalanceError {
 
   """The amount available in the wallet"""
   available: DecimalValue!
+}
+
+type InsufficientLiquidityError {
+  reason: String!
+}
+
+"""A scalar that can represent any JSON value."""
+scalar JSON
+
+"""
+Collateral bought with new debt through a flash loan, supplied, then borrowed against.
+"""
+type Leverage {
+  """The collateral bought and supplied"""
+  collateral: PositionAmount!
+
+  """
+  The debt the swap sells: the quoted amount, or what the fill sold once the order fills
+  """
+  debt: PositionAmount!
+
+  """
+  The whole position's collateral over its net equity, in the market's base currency, after
+  the order, as quoted.
+  """
+  multiplier: BigDecimal!
+
+  """
+  Debt the order borrowed that the swap didn't sell, sent to the user's wallet rather than
+  repaid, in its underlying's units. The borrow covers the quote's worst case, so a better
+  fill leaves some. Null until the order fills, and for an order that fixes the debt it
+  sells, which spends all of it.
+  """
+  returned: TokenAmount
+}
+
+type LeverageActivity {
+  """The order's id"""
+  id: ID!
+
+  """The position's owner, or the wallet that swapped"""
+  user: EvmAddress!
+
+  """
+  When the order filled or was cancelled; an expired order's is when it was placed
+  """
+  timestamp: DateTime!
+
+  """The settlement transaction, null for an order that never settled"""
+  txHash: TxHash
+  chain: Chain!
+  collateral: PositionAmount!
+  debt: PositionAmount!
+  multiplier: BigDecimal!
+
+  """The order on its venue's explorer"""
+  explorerUrl: String!
+  orderClass: SwapOrderClass!
+  status: SwapActivityStatus!
+}
+
+type LeverageApprovalsRequired {
+  quote: OrderQuote!
+  approvals: [OrderApproval!]!
+
+  """
+  The position's multiplier before this order, counting a supply of the collateral reserve
+  the order turns on as collateral. A requested `multiplier` must be above it; a position
+  with no debt starts at 1.
+  """
+  minMultiplier: BigDecimal!
+
+  """
+  The whole-position multiplier at which the projected health factor, or the borrow against
+  the LTV, reaches 1.01, given the debt this quote draws per unit of collateral. A hard wall,
+  not a recommendation: sitting at it is about one price tick from the limit.
+  """
+  maxSafeMultiplier: BigDecimal!
+}
+
+input LeverageQuoteRequest @oneOf {
+  market: MarketLeverageQuoteInput
+  limit: LimitLeverageQuoteInput
+  fromQuote: FromQuoteLeverageQuoteInput
+}
+
+union LeverageQuoteResult = LeverageApprovalsRequired | InsufficientLiquidityError | AmountTooSmallError
+
+input LimitDebtSwapQuoteInput {
+  quoteId: SwapQuoteId
+
+  """The borrow to repay"""
+  currentPosition: UserBorrowItemId!
+
+  """How much of the debt to repay, in its underlying's units"""
+  currentAmount: BigDecimal!
+
+  """The reserve to borrow instead, on the same market"""
+  newReserve: ReserveId!
+
+  """The most new debt to take on for it, in its underlying's units"""
+  newAmount: BigDecimal!
+  user: EvmAddress!
+
+  """
+  Which amount is exact. CURRENT, the debt repaid, is the only one offered and the default.
+  """
+  kind: BorrowSwapKind
+
+  """Optional deadline as DateTime. If not provided, uses default expiry."""
+  deadline: DateTime
+}
+
+"""
+A leverage at the caller's own price. The order buys exactly `collateralAmount` and draws at
+most `debtAmount`; the quote returns the multiplier those amounts reach.
+"""
+input LimitLeverageQuoteInput {
+  quoteId: OrderQuoteId
+
+  """The reserve flash-loaned and borrowed to repay the flash loan"""
+  debtReserve: ReserveId!
+
+  """
+  The reserve bought and supplied, on the same market; it must count as collateral
+  """
+  collateralReserve: ReserveId!
+
+  """Collateral bought by the order, in its underlying's units"""
+  collateralAmount: BigDecimal!
+
+  """The most debt to take for it, in its underlying's units"""
+  debtAmount: BigDecimal!
+  user: EvmAddress!
+
+  """Optional deadline as DateTime. If not provided, uses default expiry."""
+  deadline: DateTime
+}
+
+input LimitOrderTokenSwapQuoteInput {
+  """The market's pool address"""
+  market: EvmAddress!
+  chainId: ChainId!
+  sell: SwapTokenInput!
+  buy: SwapTokenInput!
+  user: EvmAddress!
+  receiver: EvmAddress
+  kind: TokenSwapKind! = SELL
+  previousQuoteId: SwapQuoteId
+
+  """Optional deadline as DateTime. If not provided, uses default expiry."""
+  deadline: DateTime
+}
+
+input LimitRepayWithSupplyQuoteInput {
+  quoteId: SwapQuoteId
+
+  """The borrow to repay"""
+  repayPosition: UserBorrowItemId!
+
+  """How much of the debt to repay, in its underlying's units"""
+  repayAmount: BigDecimal!
+
+  """The supply to withdraw and sell, on the same market"""
+  supplyPosition: UserSupplyItemId!
+
+  """How much of the supply to sell for it, in its underlying's units"""
+  supplyAmount: BigDecimal!
+  user: EvmAddress!
+
+  """Which amount is exact. Defaults to REPAY, the debt repaid."""
+  kind: RepayWithSupplyKind
+
+  """Optional deadline as DateTime. If not provided, uses default expiry."""
+  deadline: DateTime
+}
+
+input LimitSupplySwapQuoteInput {
+  quoteId: SwapQuoteId
+
+  """The supply to sell"""
+  currentPosition: UserSupplyItemId!
+
+  """How much of the supply to sell, in its underlying's units"""
+  currentAmount: BigDecimal!
+
+  """The reserve to supply instead, on the same market"""
+  newReserve: ReserveId!
+
+  """How much to supply in return, in its underlying's units"""
+  newAmount: BigDecimal!
+  user: EvmAddress!
+
+  """
+  Which amount is exact: CURRENT, the supply sold, or NEW, the supply received. CURRENT
+  when null.
+  """
+  kind: SupplySwapKind
+
+  """Optional deadline as DateTime. If not provided, uses default expiry."""
+  deadline: DateTime
+}
+
+input LimitWithdrawSwapQuoteInput {
+  quoteId: SwapQuoteId
+
+  """The supply to withdraw and sell"""
+  withdrawPosition: UserSupplyItemId!
+
+  """How much of the supply to sell, in its underlying's units"""
+  withdrawAmount: BigDecimal!
+
+  """The ERC-20 paid to the wallet"""
+  buyToken: TokenInput!
+
+  """How much of the bought token to receive, in its units"""
+  buyAmount: BigDecimal!
+  user: EvmAddress!
+
+  """
+  Which amount is exact: WITHDRAW, the supply sold, or BUY, the token received. WITHDRAW
+  when null.
+  """
+  kind: WithdrawSwapKind
+
+  """Optional deadline as DateTime. If not provided, uses default expiry."""
+  deadline: DateTime
 }
 
 input LiquidateRequest {
@@ -587,6 +932,24 @@ type Market {
   totalAvailableLiquidity: BigDecimal!
 }
 
+input MarketDebtSwapQuoteInput {
+  """
+  Quote accuracy level - FAST for faster response, ACCURATE for verified pricing (default)
+  """
+  accuracy: QuoteAccuracy! = ACCURATE
+
+  """The borrow to repay"""
+  debtPosition: UserBorrowItemId!
+
+  """The reserve to borrow instead, on the same market"""
+  buyReserve: ReserveId!
+
+  """How much of the debt to repay, in its underlying's units"""
+  amount: BigDecimal!
+  user: EvmAddress!
+  selectedSlippage: BigDecimal
+}
+
 type MarketInfo {
   """The human-friendly name for the market"""
   name: String!
@@ -607,6 +970,92 @@ input MarketInput {
 
   """The chain id the market is deployed on"""
   chainId: ChainId!
+}
+
+"""
+Open or increase a leveraged position: flash-loan the debt reserve, buy the collateral reserve
+with it, supply the collateral, then borrow the debt to repay the flash loan. `multiplier`
+measures the whole position: its total collateral over its net equity (collateral minus debt),
+in the market's base currency, after the order. A position with no debt starts at 1.
+"""
+input MarketLeverageQuoteInput {
+  """
+  Quote accuracy level - FAST for faster response, ACCURATE for verified pricing (default)
+  """
+  accuracy: QuoteAccuracy! = ACCURATE
+
+  """The reserve flash-loaned and borrowed to repay the flash loan"""
+  debtReserve: ReserveId!
+
+  """
+  The reserve bought and supplied, on the same market; it must count as collateral
+  """
+  collateralReserve: ReserveId!
+
+  """
+  Target multiplier for the whole position after the order. Must be above the position's
+  current multiplier, which every quote returns as `minMultiplier`, and within both the
+  liquidation threshold's and the LTV's limits. The swap is sized against estimated costs, so
+  the order lands near the target rather than exactly on it. Omit it to be quoted at 90% of
+  `maxSafeMultiplier`.
+  """
+  multiplier: BigDecimal
+
+  """
+  Extra collateral pulled from the wallet and supplied beside what the swap buys, in the
+  collateral's human units. Needed to open a position with no collateral yet. The quote
+  returns the allowance it needs as an ERC-20 approval, signed as a permit or sent as a
+  transaction. Its spender is this quote's adapter instance, so an approval sent as a
+  transaction covers only this quote id, not a fresh quote.
+  """
+  additionalCollateral: BigDecimal
+  user: EvmAddress!
+  selectedSlippage: BigDecimal
+}
+
+input MarketOrderTokenSwapFromQuoteInput {
+  """The market's pool address the quote was made on"""
+  market: EvmAddress!
+  quoteId: SwapQuoteId!
+}
+
+input MarketOrderTokenSwapQuoteInput {
+  """The market's pool address"""
+  market: EvmAddress!
+
+  """
+  Quote accuracy level - FAST for faster response, ACCURATE for verified pricing (default)
+  """
+  accuracy: QuoteAccuracy! = ACCURATE
+  chainId: ChainId!
+  buy: TokenInput!
+  sell: TokenInput!
+  amount: BigDecimal!
+  kind: TokenSwapKind!
+  user: EvmAddress!
+  receiver: EvmAddress
+  selectedSlippage: BigDecimal
+}
+
+input MarketRepayWithSupplyQuoteInput {
+  """
+  Quote accuracy level - FAST for faster response, ACCURATE for verified pricing (default)
+  """
+  accuracy: QuoteAccuracy! = ACCURATE
+
+  """The borrow to repay"""
+  debtPosition: UserBorrowItemId!
+
+  """The supplied reserve to withdraw and sell, on the same market"""
+  repayWithReserve: ReserveId!
+
+  """In the debt's units for REPAY, in the supply's for SUPPLY"""
+  amount: BigDecimal!
+  user: EvmAddress!
+  selectedSlippage: BigDecimal
+
+  """Which leg `amount` names; REPAY when not given"""
+  kind: RepayWithSupplyKind
 }
 
 input MarketRequest {
@@ -647,7 +1096,26 @@ enum MarketReservesRequestType {
   BOTH
 }
 
+input MarketSupplySwapQuoteInput {
+  """
+  Quote accuracy level - FAST for faster response, ACCURATE for verified pricing (default)
+  """
+  accuracy: QuoteAccuracy! = ACCURATE
+
+  """The supply to sell"""
+  sellPosition: UserSupplyItemId!
+
+  """The reserve to supply instead, on the same market"""
+  buyReserve: ReserveId!
+
+  """How much of the supply to sell, in its underlying's units"""
+  amount: BigDecimal!
+  user: EvmAddress!
+  selectedSlippage: BigDecimal
+}
+
 type MarketUserReserveBorrowPosition {
+
   """The market address where this position exists"""
   market: MarketInfo!
 
@@ -662,6 +1130,7 @@ type MarketUserReserveBorrowPosition {
 }
 
 type MarketUserReserveSupplyPosition {
+
   """The market address where this position exists"""
   market: MarketInfo!
 
@@ -725,6 +1194,24 @@ type MarketUserState {
   Deprecated compatibility field. Use the selected eMode category's `isolated` flag instead.
   """
   isInIsolationMode: Boolean! @deprecated(reason: "Deprecated in v3.7+: use the selected eMode category's `isolated` flag instead")
+}
+
+input MarketWithdrawSwapQuoteInput {
+  """
+  Quote accuracy level - FAST for faster response, ACCURATE for verified pricing (default)
+  """
+  accuracy: QuoteAccuracy! = ACCURATE
+
+  """The supply to withdraw and sell"""
+  sellPosition: UserSupplyItemId!
+
+  """The ERC-20 paid to the wallet"""
+  buyToken: TokenInput!
+
+  """How much of the supply to sell, in its underlying's units"""
+  amount: BigDecimal!
+  user: EvmAddress!
+  selectedSlippage: BigDecimal
 }
 
 input MarketsRequest {
@@ -888,6 +1375,7 @@ type MessageData {
   deadline: Int!
 }
 
+
 type NativeCurrency {
   """The token image"""
   imageUrl: String!
@@ -927,14 +1415,179 @@ enum OperationType {
   LIQUIDATION
 }
 
+"""
+The token authorization the adapter instance spends, signed and sent to `prepareOrder` as
+`adapterContractSignature`.
+"""
+type OrderAdapterApproval {
+  bySignature: OrderTypedData!
+}
+
+"""
+The aToken approval or credit delegation the adapter instance spends, for a limit order or a
+contract wallet. Send it on chain before `prepareOrder`, which then takes no
+`adapterContractSignature`.
+"""
+type OrderAdapterTransactionApproval {
+  byTransaction: TransactionRequest!
+}
+
+"""Approvals an order may require before submission."""
+union OrderApproval = OrderAdapterApproval | OrderAdapterTransactionApproval | OrderErc20Approval
+
+type OrderCancelled {
+  orderId: OrderId!
+  createdAt: DateTime!
+  cancelledAt: DateTime
+  explorerUrl: String!
+  operation: OrderOperation!
+}
+
+type OrderCancelledResult {
+  orderId: OrderId!
+}
+
+"""Market or limit order class."""
+enum OrderClass {
+  MARKET
+  LIMIT
+}
+
 enum OrderDirection {
   ASC
   DESC
 }
 
+"""
+An ERC-20 approval the order needs. `bySignature` is null when the token has no usable
+EIP-2612 permit; send `byTransaction` then.
+"""
+type OrderErc20Approval {
+  byTransaction: TransactionRequest!
+  bySignature: PermitTypedDataResponse
+}
+
+union OrderExecutionPlan = OrderTransactionRequest | OrderReceipt | InsufficientBalanceError
+
+type OrderExpired {
+  orderId: OrderId!
+  createdAt: DateTime!
+  expiredAt: DateTime!
+  explorerUrl: String!
+  operation: OrderOperation!
+}
+
+type OrderFulfilled {
+  orderId: OrderId!
+  createdAt: DateTime!
+  fulfilledAt: DateTime!
+  txHash: String!
+  explorerUrl: String!
+  operation: OrderOperation!
+}
+
+scalar OrderId
+
+type OrderOpen {
+  orderId: OrderId!
+  createdAt: DateTime!
+  deadline: DateTime!
+  explorerUrl: String!
+  operation: OrderOperation!
+}
+
+union OrderOperation = TokenSwap | SupplySwap | WithdrawSwap | BorrowSwap | RepayWithSupply | Leverage
+
+type OrderPendingSignature {
+  orderId: OrderId!
+  createdAt: DateTime!
+  deadline: DateTime!
+  explorerUrl: String!
+  operation: OrderOperation!
+}
+
+"""A quote for an order, with its swap direction and class."""
+type OrderQuote {
+  accuracy: QuoteAccuracy!
+  quoteId: OrderQuoteId!
+  suggestedSlippage: PercentValue!
+  selectedSlippage: PercentValue
+  sell: TokenAmount!
+  buy: TokenAmount!
+  costs: OrderQuoteCosts!
+
+  """Final buy amount after all fees and slippage"""
+  finalBuy: TokenAmount!
+
+  """Final sell amount after all fees and slippage"""
+  finalSell: TokenAmount!
+
+  """
+  Direction of the underlying swap: a sell fixes what it sells, a buy what it buys.
+  """
+  kind: TokenSwapKind!
+
+  """Market or limit classification of the order."""
+  class: OrderClass!
+}
+
+"""Cost breakdown of an order quote, in the sell token."""
+type OrderQuoteCosts {
+  """Network and provider costs"""
+  networkCosts: TokenAmount!
+
+  """Aave partner fee amount"""
+  partnerFee: TokenAmount!
+
+  """Protocol fee"""
+  flashloanFee: TokenAmount
+
+  """Custom Swap Provider fee"""
+  providerFee: TokenAmount!
+}
+
+scalar OrderQuoteId
+
+type OrderReceipt {
+  orderId: OrderId!
+}
+
+union OrderStatus = OrderOpen | OrderPendingSignature | OrderFulfilled | OrderCancelled | OrderExpired
+
+"""Filter for [`pending_orders`]; mirrors the legacy `SwapStatusFilter`."""
+enum OrderStatusFilter {
+  OPEN
+  PENDING_SIGNATURE
+  FULFILLED
+  CANCELLED
+  EXPIRED
+}
+
+input OrderStatusRequest {
+  id: OrderId!
+}
+
+type OrderTransactionRequest {
+  transaction: TransactionRequest!
+  orderReceipt: OrderReceipt!
+}
+
+"""EIP-712 typed data to sign; mirrors the legacy `SwapTypedData`."""
+type OrderTypedData {
+  types: JSON!
+  primaryType: String!
+  domain: DomainData!
+  message: JSON!
+}
+
 enum PageSize {
   TEN
   FIFTY
+}
+
+type PaginatedOrdersResult {
+  items: [OrderStatus!]!
+  pageInfo: PaginatedResultInfo!
 }
 
 type PaginatedResultInfo {
@@ -962,6 +1615,15 @@ type PaginatedVaultUserTransactionHistoryResult {
 type PaginatedVaultsResult {
   items: [Vault!]!
   pageInfo: PaginatedResultInfo!
+}
+
+input PendingOrdersRequest {
+  chainId: ChainId @deprecated(reason: "Use chainIds instead.")
+  chainIds: [ChainId!]
+  user: EvmAddress!
+  filterBy: [OrderStatusFilter!]
+  pageSize: PageSize! = FIFTY
+  cursor: Cursor
 }
 
 type PercentValue {
@@ -1034,11 +1696,140 @@ enum PointsProgramKind {
   LOYALTY
 }
 
+"""The kind of position swap."""
+enum PositionSwapType {
+  """From the current supply to the new one."""
+  SUPPLY_SWAP
+
+  """From the current supply to the wallet, in another token."""
+  WITHDRAW_SWAP
+
+  """From the current debt to the new one."""
+  BORROW_SWAP
+
+  """From the debt being repaid to the supply that repays it."""
+  REPAY_WITH_SUPPLY
+
+  """From the debt borrowed to the collateral it buys."""
+  LEVERAGE
+}
+
+type PositionAmount {
+  """The reserve the amount is in"""
+  reserve: ReserveInfo!
+
+  """
+  The amount, in the underlying's units, priced when the order filled, was cancelled or
+  was placed
+  """
+  amount: TokenAmount!
+}
+
+"""
+The token authorization the adapter instance spends, signed and sent to `prepareOrder` as
+`adapterContractSignature`.
+"""
+type PositionSwapAdapterContractApproval {
+  bySignature: OrderTypedData!
+}
+
+"""
+The aToken approval or credit delegation the adapter instance spends, for a limit order or a
+contract wallet. Send it on chain before `prepareOrder`, which then takes no
+`adapterContractSignature`.
+"""
+type PositionSwapAdapterTransactionApproval {
+  byTransaction: TransactionRequest!
+}
+
+"""What the account approves before a position swap can execute."""
+union PositionSwapApproval = Erc20Approval | PositionSwapAdapterContractApproval | PositionSwapAdapterTransactionApproval
+
+type PositionSwapByIntentApprovalsRequired {
+  quote: SwapQuote!
+  approvals: [PositionSwapApproval!]!
+}
+
+input PrepareCancelOrderRequest {
+  id: OrderId!
+}
+
+type PrepareCancelOrderResult {
+  data: OrderTypedData!
+}
+
+input PrepareOrderRequest {
+  quoteId: OrderQuoteId!
+  permitSig: ERC20PermitSignature
+
+  """
+  Over a `PositionSwapAdapterContractApproval`'s typed data; a flash-loaned position swap
+  needs it.
+  """
+  adapterContractSignature: Signature
+}
+
+union PrepareOrderResult = PreparedOrder | InsufficientBalanceError | QuoteExpiredError
+
+type PreparedOrder {
+  newQuoteId: OrderQuoteId!
+  data: OrderTypedData!
+}
+
 input PreviewAction @oneOf {
   supply: SupplyRequest
   borrow: BorrowRequest
   repay: RepayRequest
   withdraw: WithdrawRequest
+
+  """
+  Swapping part of a supply into another reserve. A market request previews only the
+  withdrawal; a limit request or a quote id also previews the supply of what it buys
+  at the request's or the quote's amounts.
+  """
+  supplySwap: SupplySwapQuoteRequest
+
+  """
+  Withdrawing part of a supply as another token. Previews the withdrawal at the requested
+  sell amount, or at the amount a quote id signs for.
+  """
+  withdrawSwap: WithdrawSwapQuoteRequest
+
+  """
+  Moving a debt to another reserve. A market request previews the leg its amount names;
+  a limit or a quote id previews the repayment and the new borrow.
+  """
+  borrowSwap: BorrowSwapQuoteRequest
+
+  """
+  Repaying a debt with a supply. A market request previews the leg its amount names; a
+  limit or a quote id previews the repayment and the withdrawal.
+  """
+  repayWithSupply: RepayWithSupplyQuoteRequest
+
+  """
+  Leveraging a position, from a limit or a quote id; a market request needs a quote
+  first.
+  """
+  leverage: LeverageQuoteRequest
+}
+
+"""Quote accuracy level for swap quotes"""
+enum QuoteAccuracy {
+  """Fast price quality - faster response, potentially less accurate price"""
+  FAST
+
+  """Verified price quality - more accurate price (default)"""
+  ACCURATE
+}
+
+"""
+The quote's validity ran out before prepare. Quote again, and send any approval the new
+quote asks for, since a position swap's adapter instance changes with each quote.
+"""
+type QuoteExpiredError {
+  """When the quote stopped being valid."""
+  expiredAt: DateTime!
 }
 
 input RepayAmountInput @oneOf {
@@ -1094,7 +1885,73 @@ input RepayRequest {
   chainId: ChainId!
 }
 
+"""Debt repaid with supply of the same market, withdrawn and sold."""
+type RepayWithSupply {
+  """
+  The debt repaid. A max order buys a little over the debt to cover interest until it
+  fills, and what the debt didn't need goes to the wallet.
+  """
+  repay: PositionAmount!
+
+  """The supply withdrawn to repay it"""
+  supply: PositionAmount!
+  kind: RepayWithSupplyKind!
+  orderClass: SwapOrderClass!
+
+  """
+  Supply the order withdrew that the swap didn't sell, sent to the user's wallet rather
+  than resupplied. The withdrawal covers the quote's worst case, so a better fill leaves
+  some. Null until the order fills, and for a `SUPPLY` order. A max `SUPPLY` order
+  withdraws a little over what it sells to cover interest until it fills, and that rest
+  also goes to the wallet without showing here.
+  """
+  returned: ReturnedAmount
+}
+
+type RepayWithSupplyActivity {
+  """The order's id"""
+  id: ID!
+
+  """The position's owner, or the wallet that swapped"""
+  user: EvmAddress!
+
+  """
+  When the order filled or was cancelled; an expired order's is when it was placed
+  """
+  timestamp: DateTime!
+
+  """The settlement transaction, null for an order that never settled"""
+  txHash: TxHash
+  chain: Chain!
+  repay: PositionAmount!
+  supply: PositionAmount!
+  kind: RepayWithSupplyKind!
+
+  """The order on its venue's explorer"""
+  explorerUrl: String!
+  orderClass: SwapOrderClass!
+  status: SwapActivityStatus!
+}
+
+"""Which leg a repay-with-supply quote's amount names."""
+enum RepayWithSupplyKind {
+  """The debt repaid"""
+  REPAY
+
+  """The supply withdrawn to repay it"""
+  SUPPLY
+}
+
+input RepayWithSupplyQuoteRequest @oneOf {
+  market: MarketRepayWithSupplyQuoteInput
+  limit: LimitRepayWithSupplyQuoteInput
+  fromQuote: FromQuoteRepayWithSupplyQuoteInput
+}
+
+union RepayWithSupplyQuoteResult = PositionSwapByIntentApprovalsRequired | InsufficientLiquidityError | AmountTooSmallError
+
 type Reserve {
+
   """The market information the reserve is under"""
   market: MarketInfo!
 
@@ -1121,6 +1978,7 @@ type Reserve {
 
   """The usd oracle address it is pulling that price from"""
   usdOracleAddress: EvmAddress!
+
 
   """The supply info for the reserve"""
   supplyInfo: ReserveSupplyInfo!
@@ -1173,6 +2031,26 @@ type Reserve {
 
   """Null when the reserve has no price source yet."""
   oracle: ReserveOracle
+
+  """
+  Whether this reserve can be the source of a position swap of `type`. False only when no
+  amount could pass for any account: the market or the asset does not offer it, or the
+  reserve's state, caps or liquidity refuse it.
+  """
+  canSwapFrom(
+    """The kind of position swap."""
+    type: PositionSwapType!
+  ): Boolean!
+
+  """
+  Whether this reserve can be the destination of a position swap of `type`. False only when
+  no amount could pass for any account: the market or the asset does not offer it, or the
+  reserve's state, caps or liquidity refuse it.
+  """
+  canSwapTo(
+    """The kind of position swap."""
+    type: PositionSwapType!
+  ): Boolean!
 }
 
 type ReserveBorrowInfo {
@@ -1251,9 +2129,12 @@ enum ReserveBorrowingState {
   USER_EMODE_DISABLED_BORROW
 }
 
+scalar ReserveId
+
 union ReserveIncentive = MeritSupplyIncentive | MeritBorrowIncentive | MeritBorrowAndSupplyIncentiveCondition | AaveSupplyIncentive | AaveBorrowIncentive | MerklSupplyIncentive | MerklBorrowIncentive | SupplyPointsIncentive | BorrowPointsIncentive
 
 type ReserveInfo {
+
   """The market information the reserve is under"""
   market: MarketInfo!
 
@@ -1537,6 +2418,32 @@ type ReserveUserState {
   Deprecated compatibility field. Use the selected eMode category's `isolated` flag instead.
   """
   isInIsolationMode: Boolean! @deprecated(reason: "Deprecated in v3.7+: use the selected eMode category's `isolated` flag instead")
+
+  """
+  Whether the user can use this reserve as the source of a position swap of `type`. False
+  only when no amount could pass: on top of the reserve's own `canSwapFrom`, the user has
+  nothing to move, or their position refuses it.
+  """
+  canSwapFrom(
+    """The kind of position swap."""
+    type: PositionSwapType!
+  ): Boolean!
+
+  """
+  Whether the user can use this reserve as the destination of a position swap of `type`.
+  False only when no amount could pass: on top of the reserve's own `canSwapTo`, the user's
+  position refuses it.
+  """
+  canSwapTo(
+    """The kind of position swap."""
+    type: PositionSwapType!
+  ): Boolean!
+}
+
+"""A token the order sent back to the wallet after it filled."""
+type ReturnedAmount {
+  currency: Currency!
+  amount: TokenAmount!
 }
 
 scalar RewardId
@@ -1716,6 +2623,21 @@ input StkGhoMigrateRequest {
   chainId: ChainId!
 }
 
+input SubmitOrderBySignatureInput {
+  quoteId: OrderQuoteId!
+  signature: Signature!
+}
+
+input SubmitOrderByTransactionInput {
+  quoteId: OrderQuoteId!
+  permitSig: Signature
+}
+
+input SubmitOrderRequest @oneOf {
+  bySignature: SubmitOrderBySignatureInput
+  byTransaction: SubmitOrderByTransactionInput
+}
+
 input SupplyAPYHistoryRequest {
   """The market pool address"""
   market: EvmAddress!
@@ -1791,6 +2713,171 @@ input SupplyRequest {
   referralCode: Int
 }
 
+"""Supply sold from one reserve of a market into another."""
+type SupplySwap {
+  """The supply sold"""
+  sell: PositionAmount!
+
+  """The supply bought"""
+  buy: PositionAmount!
+  kind: SupplySwapKind!
+  orderClass: SwapOrderClass!
+}
+
+type SupplySwapActivity {
+  """The order's id"""
+  id: ID!
+
+  """The position's owner, or the wallet that swapped"""
+  user: EvmAddress!
+
+  """
+  When the order filled or was cancelled; an expired order's is when it was placed
+  """
+  timestamp: DateTime!
+
+  """The settlement transaction, null for an order that never settled"""
+  txHash: TxHash
+  chain: Chain!
+  sell: PositionAmount!
+  buy: PositionAmount!
+  kind: SupplySwapKind!
+
+  """The order on its venue's explorer"""
+  explorerUrl: String!
+  orderClass: SwapOrderClass!
+  status: SwapActivityStatus!
+}
+
+"""
+Which supply a limit holds exact: the one sold, or the one supplied instead.
+"""
+enum SupplySwapKind {
+  CURRENT
+  NEW
+}
+
+input SupplySwapQuoteRequest @oneOf {
+  market: MarketSupplySwapQuoteInput
+  limit: LimitSupplySwapQuoteInput
+  fromQuote: FromQuoteSupplySwapQuoteInput
+}
+
+union SupplySwapQuoteResult = PositionSwapByIntentApprovalsRequired | InsufficientLiquidityError | AmountTooSmallError
+
+"""How a settled order ended."""
+enum SwapActivityStatus {
+  """Filled on chain"""
+  FULFILLED
+
+  """Cancelled before it filled"""
+  CANCELLED
+
+  """Past its deadline unfilled"""
+  EXPIRED
+}
+
+type SwapByIntent {
+  quote: SwapQuote!
+}
+
+type SwapByIntentWithApprovalRequired {
+  quote: SwapQuote!
+
+  """
+  All required approvals (may contain reset + actual for USDT on mainnet)
+  """
+  approvals: [Erc20Approval!]!
+}
+
+type SwapByTransaction {
+  quote: SwapQuote!
+}
+
+type SwapByTransactionWithApprovalRequired {
+  quote: SwapQuote!
+
+  """
+  All required approvals (may contain reset + actual for USDT on mainnet)
+  """
+  approvals: [Erc20Approval!]!
+}
+
+union SwapCurrency = Currency | NativeCurrency
+
+input SwapErc20Input {
+  address: EvmAddress!
+  value: BigDecimal!
+}
+
+"""Order class indicating market or limit order type."""
+enum SwapOrderClass {
+  MARKET
+  LIMIT
+}
+
+type SwapQuote {
+  accuracy: QuoteAccuracy!
+  quoteId: SwapQuoteId!
+  suggestedSlippage: PercentValue!
+  selectedSlippage: PercentValue
+  sell: TokenAmount!
+  buy: TokenAmount!
+  costs: SwapQuoteCosts!
+
+  """Final buy amount after all fees and slippage"""
+  finalBuy: TokenAmount!
+
+  """Final sell amount after all fees and slippage"""
+  finalSell: TokenAmount!
+
+  """
+  Same value as `quoteId`, typed as the canonical `OrderQuoteId` for the Order lifecycle verbs.
+  """
+  orderQuoteId: OrderQuoteId!
+}
+
+type SwapQuoteCosts {
+  """Network and provider costs"""
+  networkCosts: TokenAmount!
+
+  """Aave partner fee amount"""
+  partnerFee: TokenAmount!
+
+  """Protocol fee"""
+  flashloanFee: TokenAmount
+
+  """Custom Swap Provider fee"""
+  providerFee: TokenAmount!
+}
+
+scalar SwapQuoteId
+
+input SwapTokenInput @oneOf {
+  native: BigDecimal
+  erc20: SwapErc20Input
+}
+
+input SwappableTokenInput @oneOf {
+  native: ChainId
+  erc20: Erc20Input
+}
+
+input SwappableTokensRequest {
+  """Which tokens to list. Null lists every chain's."""
+  query: SwappableTokensRequestQuery
+}
+
+input SwappableTokensRequestQuery @oneOf {
+  chainIds: [ChainId!]
+
+  """The listed tokens of this token's chain."""
+  from: SwappableTokenInput
+
+  """The listed tokens of this token's chain."""
+  to: SwappableTokenInput
+}
+
 enum TimeWindow {
   LAST_DAY
   LAST_WEEK
@@ -1807,6 +2894,74 @@ type TokenAmount {
   usd: BigDecimal!
   usdPerToken: BigDecimal!
 }
+
+input TokenInput @oneOf {
+  """Native token"""
+  native: AlwaysTrue
+
+  """The erc20 address"""
+  erc20: EvmAddress
+}
+
+"""
+The amounts carry no USD price: an order names no market whose oracle would price them.
+"""
+type TokenSwap {
+  sell: TokenAmount!
+  buy: TokenAmount!
+  kind: TokenSwapKind!
+  orderClass: SwapOrderClass!
+
+  """The token sold"""
+  sellCurrency: SwapCurrency!
+
+  """The token bought"""
+  buyCurrency: SwapCurrency!
+}
+
+type TokenSwapActivity {
+  """The order's id"""
+  id: ID!
+
+  """The position's owner, or the wallet that swapped"""
+  user: EvmAddress!
+
+  """
+  When the order filled or was cancelled; an expired order's is when it was placed
+  """
+  timestamp: DateTime!
+
+  """The settlement transaction, null for an order that never settled"""
+  txHash: TxHash
+  chain: Chain!
+  sell: TokenAmount!
+  buy: TokenAmount!
+  kind: TokenSwapKind!
+
+  """The token sold"""
+  sellCurrency: SwapCurrency!
+
+  """The token bought"""
+  buyCurrency: SwapCurrency!
+
+  """The order on its venue's explorer"""
+  explorerUrl: String!
+  orderClass: SwapOrderClass!
+  status: SwapActivityStatus!
+}
+
+enum TokenSwapKind {
+  BUY
+  SELL
+}
+
+input TokenSwapQuoteRequest @oneOf {
+  market: MarketOrderTokenSwapQuoteInput
+  limit: LimitOrderTokenSwapQuoteInput
+  fromQuote: MarketOrderTokenSwapFromQuoteInput
+}
+
+union TokenSwapQuoteResult = SwapByIntent | SwapByIntentWithApprovalRequired | SwapByTransaction | SwapByTransactionWithApprovalRequired | InsufficientLiquidityError | AmountTooSmallError
 
 """
 Represents a transaction that must be executed, such as a direct supply, borrow, etc.
@@ -1863,6 +3018,8 @@ input UsdExchangeRatesRequest {
   """The chain id"""
   chainId: ChainId!
 }
+
+scalar UserBorrowItemId
 
 """A transaction where the user borrowed assets from a reserve."""
 type UserBorrowTransaction {
@@ -2052,6 +3209,8 @@ input UserSuppliesRequestOrderBy @oneOf {
   isCollateralized: OrderDirection
 }
 
+scalar UserSupplyItemId
+
 """A transaction where the user supplied assets to a reserve."""
 type UserSupplyTransaction {
   """Amount supplied."""
@@ -2098,7 +3257,7 @@ input UserTransactionHistoryRequestOrderBy {
   date: OrderDirection
 }
 
-union UserTransactionItem = UserSupplyTransaction | UserWithdrawTransaction | UserBorrowTransaction | UserRepayTransaction | UserUsageAsCollateralTransaction | UserLiquidationCallTransaction
+union UserTransactionItem = UserSupplyTransaction | UserWithdrawTransaction | UserBorrowTransaction | UserRepayTransaction | UserUsageAsCollateralTransaction | UserLiquidationCallTransaction | TokenSwapActivity | SupplySwapActivity | BorrowSwapActivity | RepayWithSupplyActivity | WithdrawSwapActivity | LeverageActivity
 
 """The type of user transaction in the protocol."""
 enum UserTransactionType {
@@ -2119,6 +3278,26 @@ enum UserTransactionType {
 
   """User withdrew supplied assets."""
   WITHDRAW
+
+  """
+  One token for another, outside any position. Shown on every market of its chain.
+  """
+  TOKEN_TO_TOKEN_SWAP
+
+  """A supplied position moved from one reserve to another."""
+  SUPPLY_SWAP
+
+  """A debt moved from one reserve to another."""
+  BORROW_SWAP
+
+  """Debt repaid out of supplied collateral."""
+  REPAY_WITH_SUPPLY
+
+  """A supplied position withdrawn and sold."""
+  WITHDRAW_SWAP
+
+  """Collateral bought with borrowed funds."""
+  LEVERAGE
 }
 
 """
@@ -2200,6 +3379,11 @@ type UserWithdrawTransaction {
   timestamp: DateTime!
 }
 
+type V3Mutation {
+  submitOrder(request: SubmitOrderRequest!): OrderExecutionPlan!
+  cancelOrder(request: CancelOrderRequest!): CancelOrderExecutionPlan!
+}
+
 type V3Query {
   """The user's market transaction history"""
   userTransactionHistory(request: UserTransactionHistoryRequest!): PaginatedUserTransactionHistoryResult!
@@ -2233,6 +3417,51 @@ type V3Query {
 
   """Lists all the markets"""
   markets(request: MarketsRequest!): [Market!]!
+
+
+  """Prepare typed data to sign for a token swap or a position swap order."""
+  prepareOrder(request: PrepareOrderRequest!): PrepareOrderResult!
+  orderStatus(request: OrderStatusRequest!): OrderStatus
+
+  """
+  A user's wallet token swaps, wraps and V3 position orders, newest first.
+  """
+  pendingOrders(request: PendingOrdersRequest!): PaginatedOrdersResult!
+  prepareCancelOrder(request: PrepareCancelOrderRequest!): PrepareCancelOrderResult!
+
+  """The tokens a wallet swap may list, native and ERC-20."""
+  swappableTokens(request: SwappableTokensRequest!): [SwapCurrency!]!
+
+  """Quote a wallet token swap on a market."""
+  tokenSwapQuote(request: TokenSwapQuoteRequest!): TokenSwapQuoteResult!
+
+  """
+  Quote swapping part of a supply into another reserve of the same market.
+  """
+  supplySwapQuote(request: SupplySwapQuoteRequest!): SupplySwapQuoteResult!
+
+  """
+  Quote withdrawing part of a supply and selling it for an ERC-20 paid to the wallet.
+  """
+  withdrawSwapQuote(request: WithdrawSwapQuoteRequest!): WithdrawSwapQuoteResult!
+
+  """
+  Quote moving a debt to another reserve of the same market: buys the debt repaid and
+  borrows the new reserve to pay for it, through a flash loan.
+  """
+  borrowSwapQuote(request: BorrowSwapQuoteRequest!): BorrowSwapQuoteResult!
+
+  """
+  Quote repaying a debt with a supply of the same market, withdrawn and sold through a
+  flash loan.
+  """
+  repayWithSupplyQuote(request: RepayWithSupplyQuoteRequest!): RepayWithSupplyQuoteResult!
+
+  """
+  Quote leveraging a position: buys collateral with new debt through a flash loan, sized to
+  `multiplier` or, without one, to a health factor chosen for the pair.
+  """
+  leverageQuote(request: LeverageQuoteRequest!): LeverageQuoteResult!
 
   """Get the reserve for on a market"""
   reserve(request: ReserveRequest!): Reserve
@@ -3006,3 +4235,60 @@ input WithdrawRequest {
   chainId: ChainId!
 }
 
+"""Supply withdrawn and sold for an ERC-20 paid to the wallet."""
+type WithdrawSwap {
+  """The supply withdrawn and sold"""
+  withdraw: PositionAmount!
+
+  """The token paid to the wallet"""
+  buy: TokenAmount!
+  kind: WithdrawSwapKind!
+  orderClass: SwapOrderClass!
+
+  """The token paid to the wallet"""
+  buyCurrency: SwapCurrency!
+}
+
+type WithdrawSwapActivity {
+  """The order's id"""
+  id: ID!
+
+  """The position's owner, or the wallet that swapped"""
+  user: EvmAddress!
+
+  """
+  When the order filled or was cancelled; an expired order's is when it was placed
+  """
+  timestamp: DateTime!
+
+  """The settlement transaction, null for an order that never settled"""
+  txHash: TxHash
+  chain: Chain!
+  withdraw: PositionAmount!
+  buy: TokenAmount!
+  kind: WithdrawSwapKind!
+
+  """The token paid to the wallet"""
+  buyCurrency: SwapCurrency!
+
+  """The order on its venue's explorer"""
+  explorerUrl: String!
+  orderClass: SwapOrderClass!
+  status: SwapActivityStatus!
+}
+
+"""
+Which leg a limit holds exact: the supply withdrawn, or the token bought.
+"""
+enum WithdrawSwapKind {
+  WITHDRAW
+  BUY
+}
+
+input WithdrawSwapQuoteRequest @oneOf {
+  market: MarketWithdrawSwapQuoteInput
+  limit: LimitWithdrawSwapQuoteInput
+  fromQuote: FromQuoteWithdrawSwapQuoteInput
+}
+
+union WithdrawSwapQuoteResult = PositionSwapByIntentApprovalsRequired | InsufficientLiquidityError | AmountTooSmallError
