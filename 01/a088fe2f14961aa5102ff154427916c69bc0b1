@@ -1,0 +1,34 @@
+packages/graphql/src/graphql.ts
+  s_ae3045cbc2fcc5::t_c3d73b22140bf6 84
+  s_ae3045cbc2fcc5::t_6c4636044cf37c 39
+.changeset/sharp-swaps-gate.md
+  s_ae3045cbc2fcc5::t_c5cb6c97373fa6 1-7
+packages/graphql/schema.graphql
+  s_ae3045cbc2fcc5::t_7b99438e07565a 1761-1778,2034-2045,2413-2424
+packages/graphql/src/enums.ts
+  s_ae3045cbc2fcc5::t_e59591efdef6ba 232-257
+packages/graphql/src/fragments/reserve.ts
+  s_ae3045cbc2fcc5::t_41a2e133fd8f9c 671-680,729-738
+packages/graphql/src/graphql-env.d.ts
+  s_ae3045cbc2fcc5::t_a1f140b66266ad 156,174,191
+packages/spec/markets/__snapshots__/reserve.spec.ts.snap
+  s_ae3045cbc2fcc5::t_5942f1490907a5 9-18
+packages/spec/markets/reserve.spec.ts
+  s_ae3045cbc2fcc5::t_5e3ef2f22339b5 61-70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "01a088fe2f14961aa5102ff154427916c69bc0b1",
+  "prompts": {},
+  "sessions": {
+    "s_ae3045cbc2fcc5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bddec105-b2fb-4868-938b-6eb1943b6617",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Martin Grabina <mgrabina@itba.edu.ar>"
+    }
+  }
+}
