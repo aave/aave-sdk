@@ -1,0 +1,37 @@
+packages/graphql/src/graphql.ts
+  s_7dc6c1464bb543::t_1efd6bcac857be 39
+  s_7dc6c1464bb543::t_59ca7194184bb5 84
+packages/graphql/schema.graphql
+  s_7dc6c1464bb543::t_e0e0c7e92ec17d 2034-2053
+  s_7dc6c1464bb543::t_ad317f880f5912 2421-2440
+  s_7dc6c1464bb543::t_4ff1b1ef6585b0 1699-1716
+packages/spec/markets/reserve.spec.ts
+  s_7dc6c1464bb543::t_697fea11300019 61-70
+.changeset/bold-swaps-settle.md
+  s_7dc6c1464bb543::t_adad487797e0be 9
+packages/graphql/src/fragments/reserve.ts
+  s_7dc6c1464bb543::t_697fea11300019 671-680,729-738
+packages/graphql/src/enums.ts
+  s_7dc6c1464bb543::t_697fea11300019 232-257
+packages/graphql/src/graphql-env.d.ts
+  s_7dc6c1464bb543::t_697fea11300019 174,191
+  s_7dc6c1464bb543::t_9b5b9b17350137 156
+packages/spec/markets/__snapshots__/reserve.spec.ts.snap
+  s_7dc6c1464bb543::t_04c789844ff370 9-18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f0cd3b885d9f50a42379fe070218e744c9a3d826",
+  "prompts": {},
+  "sessions": {
+    "s_7dc6c1464bb543": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dc46cfc5-5dab-4065-bed2-fe981aa233e4",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Martin Grabina <mgrabina@itba.edu.ar>"
+    }
+  }
+}
