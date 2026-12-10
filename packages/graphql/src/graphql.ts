@@ -26,6 +26,7 @@ import type {
   OperationType,
   OrderDirection,
   PageSize,
+  PositionSwapType,
   ReserveOracleKind,
   ReserveOracleOwnerKind,
   TimeWindow,
@@ -57,6 +58,7 @@ export const graphql = initGraphQLTada<{
     OperationType: OperationType;
     OrderDirection: OrderDirection;
     PageSize: PageSize;
+    PositionSwapType: PositionSwapType;
     ReserveOracleKind: ReserveOracleKind;
     ReserveOracleOwnerKind: ReserveOracleOwnerKind;
     RewardId: RewardId;

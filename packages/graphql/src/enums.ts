@@ -139,3 +139,29 @@ export enum BorrowLimit {
    */
   LIQUIDITY = 'LIQUIDITY',
 }
+
+/**
+ * The kind of position swap a reserve flag is asked for.
+ */
+export enum PositionSwapType {
+  /**
+   * Current collateral to new collateral.
+   */
+  SupplySwap = 'SUPPLY_SWAP',
+  /**
+   * Collateral withdrawn to a wallet token.
+   */
+  WithdrawSwap = 'WITHDRAW_SWAP',
+  /**
+   * Current debt to new debt.
+   */
+  BorrowSwap = 'BORROW_SWAP',
+  /**
+   * Debt repaid to the collateral that repays it.
+   */
+  RepayWithSupply = 'REPAY_WITH_SUPPLY',
+  /**
+   * Debt borrowed to the collateral bought.
+   */
+  Leverage = 'LEVERAGE',
+}

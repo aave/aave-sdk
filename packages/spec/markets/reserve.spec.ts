@@ -58,6 +58,16 @@ describe('Given an Aave Market reserve', () => {
         acceptsNative: expect.any(Object),
         size: expect.any(Object),
         userState: expect.any(Object),
+        canLeverage: expect.any(Boolean),
+        canLeverageWith: expect.any(Boolean),
+        canRepayWithSupply: expect.any(Boolean),
+        canRepayWithThisSupply: expect.any(Boolean),
+        canSwapBorrowFrom: expect.any(Boolean),
+        canSwapBorrowTo: expect.any(Boolean),
+        canSwapSupplyFrom: expect.any(Boolean),
+        canSwapSupplyTo: expect.any(Boolean),
+        canSwapWithdrawFrom: expect.any(Boolean),
+        canSwapWithdrawTo: expect.any(Boolean),
       });
     });
   });

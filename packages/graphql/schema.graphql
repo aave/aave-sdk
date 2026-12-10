@@ -1034,6 +1034,24 @@ enum PointsProgramKind {
   LOYALTY
 }
 
+"""The kind of position swap a reserve flag is asked for."""
+enum PositionSwapType {
+  """Current collateral to new collateral."""
+  SUPPLY_SWAP
+
+  """Collateral withdrawn to a wallet token."""
+  WITHDRAW_SWAP
+
+  """Current debt to new debt."""
+  BORROW_SWAP
+
+  """Debt repaid to the collateral that repays it."""
+  REPAY_WITH_SUPPLY
+
+  """Debt borrowed to the collateral bought."""
+  LEVERAGE
+}
+
 input PreviewAction @oneOf {
   supply: SupplyRequest
   borrow: BorrowRequest
@@ -1173,6 +1191,18 @@ type Reserve {
 
   """Null when the reserve has no price source yet."""
   oracle: ReserveOracle
+
+  """
+  Whether a position swap of this type can start from this reserve. False only when no
+  amount can pass on the reserve's state.
+  """
+  canSwapFrom(type: PositionSwapType!): Boolean!
+
+  """
+  Whether a position swap of this type can end in this reserve. False only when no amount
+  can pass on the reserve's state.
+  """
+  canSwapTo(type: PositionSwapType!): Boolean!
 }
 
 type ReserveBorrowInfo {
@@ -1537,6 +1567,18 @@ type ReserveUserState {
   Deprecated compatibility field. Use the selected eMode category's `isolated` flag instead.
   """
   isInIsolationMode: Boolean! @deprecated(reason: "Deprecated in v3.7+: use the selected eMode category's `isolated` flag instead")
+
+  """
+  Whether this user can start a position swap of this type from this reserve. Adds the
+  account checks to the reserve ones. False only when no amount can pass.
+  """
+  canSwapFrom(type: PositionSwapType!): Boolean!
+
+  """
+  Whether this user can end a position swap of this type in this reserve. Adds the account
+  checks to the reserve ones. False only when no amount can pass.
+  """
+  canSwapTo(type: PositionSwapType!): Boolean!
 }
 
 scalar RewardId
