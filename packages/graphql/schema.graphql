@@ -1421,6 +1421,13 @@ The token authorization the adapter instance spends, signed and sent to `prepare
 """
 type OrderAdapterApproval {
   bySignature: OrderTypedData!
+
+  """
+  The same grant as a transaction, for an EIP-7702 account whose wallet wraps what it signs
+  (the token only takes a 65-byte ECDSA signature). Send it on chain instead of signing, and
+  call `prepareOrder` with no `adapterContractSignature`. Null when the account must sign.
+  """
+  byTransaction: TransactionRequest
 }
 
 """
@@ -1731,6 +1738,13 @@ The token authorization the adapter instance spends, signed and sent to `prepare
 """
 type PositionSwapAdapterContractApproval {
   bySignature: OrderTypedData!
+
+  """
+  The same grant as a transaction, for an EIP-7702 account whose wallet wraps what it signs
+  (the token only takes a 65-byte ECDSA signature). Send it on chain instead of signing, and
+  call `prepareOrder` with no `adapterContractSignature`. Null when the account must sign.
+  """
+  byTransaction: TransactionRequest
 }
 
 """

@@ -12,14 +12,17 @@ import { prepareOrder, submitOrder } from '@aave/client/actions';
 import type {
   Erc20Approval,
   InsufficientBalanceError,
+  OrderAdapterTransactionApproval,
   OrderApproval,
   OrderReceipt,
   OrderTransactionRequest,
   OrderTypedData,
+  PositionSwapAdapterTransactionApproval,
   PositionSwapApproval,
   PrepareOrderRequest,
   QuoteExpiredError,
   SubmitOrderRequest,
+  TransactionRequest,
 } from '@aave/graphql';
 import { okAsync, type ResultAsync, type Signature } from '@aave/types';
 
@@ -79,8 +82,27 @@ type Approvals = Pick<
   'permitSig' | 'adapterContractSignature'
 >;
 
+/** `r || s || v` as `0x`-prefixed hex: the only form the adapter's token takes. */
+const ECDSA_SIGNATURE_LENGTH = 2 + 65 * 2;
+
+function isWrapped(signature: Signature): boolean {
+  return signature.length !== ECDSA_SIGNATURE_LENGTH;
+}
+
+function transactionApproval(
+  typename: 'PositionSwapAdapterContractApproval' | 'OrderAdapterApproval',
+  byTransaction: TransactionRequest,
+): PositionSwapAdapterTransactionApproval | OrderAdapterTransactionApproval {
+  return typename === 'PositionSwapAdapterContractApproval'
+    ? { __typename: 'PositionSwapAdapterTransactionApproval', byTransaction }
+    : { __typename: 'OrderAdapterTransactionApproval', byTransaction };
+}
+
 /**
  * Runs a quote's approvals in order, keeping the signatures `prepareOrder` takes.
+ *
+ * When the wallet wraps an adapter approval's signature (an EIP-7702 account) and the
+ * quote offers the same grant `byTransaction`, the handler is asked to send that instead.
  */
 export function approve<
   TApproval extends Erc20Approval | PositionSwapApproval | OrderApproval,
@@ -108,11 +130,24 @@ export function approve<
 
             case 'PositionSwapAdapterContractApproval':
             case 'OrderAdapterApproval':
-              return trySignatureFrom(result).map(
-                (adapterContractSignature) => ({
-                  ...collected,
-                  adapterContractSignature,
-                }),
+              return trySignatureFrom(result).andThen(
+                (adapterContractSignature) => {
+                  if (
+                    step.byTransaction &&
+                    isWrapped(adapterContractSignature)
+                  ) {
+                    // Both approval unions carry the matching transaction member.
+                    return handler(
+                      transactionApproval(
+                        step.__typename,
+                        step.byTransaction,
+                      ) as TApproval,
+                    )
+                      .andThen(transactionFrom)
+                      .map(() => collected);
+                  }
+                  return okAsync({ ...collected, adapterContractSignature });
+                },
               );
 
             case 'PositionSwapAdapterTransactionApproval':
