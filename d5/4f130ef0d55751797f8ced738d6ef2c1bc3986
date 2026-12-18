@@ -1,0 +1,36 @@
+packages/graphql/schema.graphql
+  s_9edfbee612a18f::t_7e1b4234f94039 1741-1747
+  s_9edfbee612a18f::t_185f4f1206d29f 1424-1430
+packages/graphql/src/fragments/orders.ts
+  s_9edfbee612a18f::t_705c2f7a95176b 536-538,540
+packages/react/src/order/helpers.ts
+  s_9edfbee612a18f::t_1cc8c7f53012b4 15,20,25
+  s_9edfbee612a18f::t_7d8e0a8d799b63 85-100,103-105
+  s_9edfbee612a18f::t_c8dbd6eaf695f6 133-150
+packages/graphql/src/fragments/swaps.ts
+  s_9edfbee612a18f::t_3e054d925990b8 137-139,141
+packages/react/src/order/orders.test.ts
+  s_9edfbee612a18f::t_3ad0dc704b6f81 35
+  s_9edfbee612a18f::t_95659fb5583be1 689-737
+  s_9edfbee612a18f::t_43d2a97ad1f1ac 738-740
+.changeset/quiet-wallets-grant.md
+  s_9edfbee612a18f::t_28c05985ee3811 1-7
+packages/graphql/src/graphql-env.d.ts
+  s_9edfbee612a18f::t_32267a91e2485a 115,152
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d54f130ef0d55751797f8ced738d6ef2c1bc3986",
+  "prompts": {},
+  "sessions": {
+    "s_9edfbee612a18f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6f8ec093-8b57-4581-8aa6-0ded685b9df5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Martin Grabina <mgrabina@itba.edu.ar>"
+    }
+  }
+}
