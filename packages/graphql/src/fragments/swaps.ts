@@ -134,8 +134,11 @@ export const PositionSwapAdapterContractApprovalFragment = graphql(
     bySignature {
       ...OrderTypedData
     }
+    byTransaction {
+      ...TransactionRequest
+    }
   }`,
-  [OrderTypedDataFragment],
+  [OrderTypedDataFragment, TransactionRequestFragment],
 );
 export type PositionSwapAdapterContractApproval = FragmentOf<
   typeof PositionSwapAdapterContractApprovalFragment

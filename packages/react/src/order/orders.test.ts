@@ -32,7 +32,7 @@ import {
   vi,
 } from 'vitest';
 import { renderHookWithinContext } from '../test-utils';
-import type { OrderHandlerResult } from './helpers';
+import { approve, type OrderHandlerResult } from './helpers';
 import { useCancelOrder } from './useCancelOrder';
 import { useLeverage } from './useLeverage';
 import { useOrderStatus, usePendingOrders } from './useOrderStatus';
@@ -684,5 +684,57 @@ describe('Given the order hooks', () => {
         orderQuoteId: 'order-quote',
       });
     });
+  });
+});
+
+describe(`Given '${approve.name}' and an adapter approval a 7702 account can also grant by transaction`, () => {
+  const ecdsa = signatureFrom(`0x${'ab'.repeat(65)}`);
+
+  it.each([
+    [
+      'PositionSwapAdapterContractApproval',
+      'PositionSwapAdapterTransactionApproval',
+    ],
+    ['OrderAdapterApproval', 'OrderAdapterTransactionApproval'],
+  ])(
+    'When the wallet wraps the %s signature, Then it sends the %s and keeps no signature',
+    async (contract, grant) => {
+      const wallet = vi.fn(handler);
+
+      const result = await approve(
+        [
+          {
+            __typename: contract,
+            bySignature: typedData,
+            byTransaction: transaction,
+          } as never,
+        ],
+        wallet,
+      );
+
+      expect(result._unsafeUnwrap()).toEqual({});
+      expect(wallet.mock.calls.map(([plan]) => plan)).toEqual([
+        expect.objectContaining({ __typename: contract }),
+        { __typename: grant, byTransaction: transaction },
+      ]);
+    },
+  );
+
+  it('When the wallet signs raw ECDSA, Then it keeps the signature and sends nothing', async () => {
+    const wallet = vi.fn(() => okAsync(ecdsa));
+
+    const result = await approve(
+      [
+        {
+          __typename: 'OrderAdapterApproval',
+          bySignature: typedData,
+          byTransaction: transaction,
+        } as never,
+      ],
+      wallet,
+    );
+
+    expect(result._unsafeUnwrap()).toEqual({ adapterContractSignature: ecdsa });
+    expect(wallet).toHaveBeenCalledTimes(1);
   });
 });

@@ -533,8 +533,11 @@ export const OrderAdapterApprovalFragment = graphql(
     bySignature {
       ...OrderTypedData
     }
+    byTransaction {
+      ...TransactionRequest
+    }
   }`,
-  [OrderTypedDataFragment],
+  [OrderTypedDataFragment, TransactionRequestFragment],
 );
 export type OrderAdapterApproval = FragmentOf<
   typeof OrderAdapterApprovalFragment
