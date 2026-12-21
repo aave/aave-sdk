@@ -731,7 +731,7 @@ describe(`Given '${approve.name}' and an approval a 7702 account can also grant 
           {
             __typename: contract,
             bySignature: typedData,
-            byTransaction: transaction,
+            byTransactionFallback: transaction,
           } as never,
         ],
         wallet,
@@ -753,7 +753,7 @@ describe(`Given '${approve.name}' and an approval a 7702 account can also grant 
         {
           __typename: 'OrderAdapterApproval',
           bySignature: typedData,
-          byTransaction: transaction,
+          byTransactionFallback: transaction,
         } as never,
       ],
       wallet,

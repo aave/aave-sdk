@@ -102,7 +102,7 @@ function transactionApproval(
  * Runs a quote's approvals in order, keeping the signatures `prepareOrder` takes.
  *
  * When the wallet wraps a permit's or an adapter approval's signature (an EIP-7702
- * account) and the quote offers the same grant `byTransaction`, the handler is asked to
+ * account) and the quote offers the same grant as a transaction, the handler is asked to
  * send that instead: a permit comes back with `byPermit: null`.
  */
 export function approve<
@@ -139,14 +139,14 @@ export function approve<
               return trySignatureFrom(result).andThen(
                 (adapterContractSignature) => {
                   if (
-                    step.byTransaction &&
+                    step.byTransactionFallback &&
                     isWrapped(adapterContractSignature)
                   ) {
                     // Both approval unions carry the matching transaction member.
                     return handler(
                       transactionApproval(
                         step.__typename,
-                        step.byTransaction,
+                        step.byTransactionFallback,
                       ) as TApproval,
                     )
                       .andThen(transactionFrom)

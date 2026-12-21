@@ -527,13 +527,17 @@ export const OrderQuoteFragment = graphql(
 );
 export type OrderQuote = FragmentOf<typeof OrderQuoteFragment>;
 
+/**
+ * `byTransaction` is aliased to `byTransactionFallback`, as in
+ * `PositionSwapAdapterContractApproval`.
+ */
 export const OrderAdapterApprovalFragment = graphql(
   `fragment OrderAdapterApproval on OrderAdapterApproval {
     __typename
     bySignature {
       ...OrderTypedData
     }
-    byTransaction {
+    byTransactionFallback: byTransaction {
       ...TransactionRequest
     }
   }`,

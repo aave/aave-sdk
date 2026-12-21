@@ -128,13 +128,17 @@ export const Erc20ApprovalFragment = graphql(
 );
 export type Erc20Approval = FragmentOf<typeof Erc20ApprovalFragment>;
 
+/**
+ * `byTransaction` is aliased to `byTransactionFallback`: it is nullable here, and GraphQL
+ * cannot merge it with the other approvals' `byTransaction: TransactionRequest!`.
+ */
 export const PositionSwapAdapterContractApprovalFragment = graphql(
   `fragment PositionSwapAdapterContractApproval on PositionSwapAdapterContractApproval {
     __typename
     bySignature {
       ...OrderTypedData
     }
-    byTransaction {
+    byTransactionFallback: byTransaction {
       ...TransactionRequest
     }
   }`,
