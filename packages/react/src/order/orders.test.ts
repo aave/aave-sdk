@@ -42,7 +42,7 @@ import { useTokenSwapOrder } from './useTokenSwapOrder';
 
 const user = evmAddress('0x000000000000000000000000000000000000dEaD');
 const token = evmAddress('0x0000000000000000000000000000000000000001');
-const signature = signatureFrom('0x1234');
+const signature = signatureFrom(`0x${'ab'.repeat(65)}`);
 const mined: TransactionExecutionResult = {
   txHash: txHash(
     '0x1111111111111111111111111111111111111111111111111111111111111111',
@@ -687,8 +687,33 @@ describe('Given the order hooks', () => {
   });
 });
 
-describe(`Given '${approve.name}' and an adapter approval a 7702 account can also grant by transaction`, () => {
-  const ecdsa = signatureFrom(`0x${'ab'.repeat(65)}`);
+describe(`Given '${approve.name}' and an approval a 7702 account can also grant by transaction`, () => {
+  // An Alchemy MAv2 7702 account's 72-byte form.
+  const wrapped = signatureFrom(`0x0000000000ff00${'ab'.repeat(65)}`);
+  const wrappingWallet = () =>
+    vi.fn((plan: { __typename: string }) =>
+      handler(plan).map((result) => (result === signature ? wrapped : result)),
+    );
+
+  it.each(['Erc20Approval', 'OrderErc20Approval'])(
+    'When the wallet wraps the %s permit, Then it sends the approval transaction and keeps no permit',
+    async (typename) => {
+      const approval = {
+        __typename: typename,
+        byTransaction: transaction,
+        byPermit: permit,
+      };
+      const wallet = wrappingWallet();
+
+      const result = await approve([approval as never], wallet);
+
+      expect(result._unsafeUnwrap()).toEqual({});
+      expect(wallet.mock.calls.map(([plan]) => plan)).toEqual([
+        approval,
+        { ...approval, byPermit: null },
+      ]);
+    },
+  );
 
   it.each([
     [
@@ -699,7 +724,7 @@ describe(`Given '${approve.name}' and an adapter approval a 7702 account can als
   ])(
     'When the wallet wraps the %s signature, Then it sends the %s and keeps no signature',
     async (contract, grant) => {
-      const wallet = vi.fn(handler);
+      const wallet = wrappingWallet();
 
       const result = await approve(
         [
@@ -721,7 +746,7 @@ describe(`Given '${approve.name}' and an adapter approval a 7702 account can als
   );
 
   it('When the wallet signs raw ECDSA, Then it keeps the signature and sends nothing', async () => {
-    const wallet = vi.fn(() => okAsync(ecdsa));
+    const wallet = vi.fn(() => okAsync(signature));
 
     const result = await approve(
       [
@@ -734,7 +759,9 @@ describe(`Given '${approve.name}' and an adapter approval a 7702 account can als
       wallet,
     );
 
-    expect(result._unsafeUnwrap()).toEqual({ adapterContractSignature: ecdsa });
+    expect(result._unsafeUnwrap()).toEqual({
+      adapterContractSignature: signature,
+    });
     expect(wallet).toHaveBeenCalledTimes(1);
   });
 });

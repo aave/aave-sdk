@@ -82,7 +82,7 @@ type Approvals = Pick<
   'permitSig' | 'adapterContractSignature'
 >;
 
-/** `r || s || v` as `0x`-prefixed hex: the only form the adapter's token takes. */
+/** `r || s || v` as `0x`-prefixed hex: the only form a permit or the adapter takes. */
 const ECDSA_SIGNATURE_LENGTH = 2 + 65 * 2;
 
 function isWrapped(signature: Signature): boolean {
@@ -101,8 +101,9 @@ function transactionApproval(
 /**
  * Runs a quote's approvals in order, keeping the signatures `prepareOrder` takes.
  *
- * When the wallet wraps an adapter approval's signature (an EIP-7702 account) and the
- * quote offers the same grant `byTransaction`, the handler is asked to send that instead.
+ * When the wallet wraps a permit's or an adapter approval's signature (an EIP-7702
+ * account) and the quote offers the same grant `byTransaction`, the handler is asked to
+ * send that instead: a permit comes back with `byPermit: null`.
  */
 export function approve<
   TApproval extends Erc20Approval | PositionSwapApproval | OrderApproval,
@@ -120,6 +121,11 @@ export function approve<
             case 'Erc20Approval':
             case 'OrderErc20Approval':
               if (isSignature(result) && step.byPermit) {
+                if (isWrapped(result)) {
+                  return handler({ ...step, byPermit: null } as TApproval)
+                    .andThen(transactionFrom)
+                    .map(() => collected);
+                }
                 const permitSig: Approvals['permitSig'] = {
                   value: result,
                   deadline: step.byPermit.message.deadline,
