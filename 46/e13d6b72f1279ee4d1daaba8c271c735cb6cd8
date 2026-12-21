@@ -1,0 +1,27 @@
+packages/graphql/src/fragments/swaps.ts
+  s_9edfbee612a18f::t_cefcaac8678b61 131-134,141
+packages/react/src/order/orders.test.ts
+  s_9edfbee612a18f::t_d4efcbaaf058ea 756
+  s_9edfbee612a18f::t_817b82d818b4a8 734
+packages/react/src/order/helpers.ts
+  s_9edfbee612a18f::t_f63844b3e381ed 142,149
+  s_9edfbee612a18f::t_2aecb53259f3a5 105
+packages/graphql/src/fragments/orders.ts
+  s_9edfbee612a18f::t_066d1519355813 530-533,540
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "46e13d6b72f1279ee4d1daaba8c271c735cb6cd8",
+  "prompts": {},
+  "sessions": {
+    "s_9edfbee612a18f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6f8ec093-8b57-4581-8aa6-0ded685b9df5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Martin Grabina <mgrabina@itba.edu.ar>"
+    }
+  }
+}
