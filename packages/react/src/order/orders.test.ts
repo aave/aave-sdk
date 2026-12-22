@@ -222,6 +222,15 @@ describe('Given the order hooks', () => {
     },
   };
 
+  const supplySwap = {
+    market: {
+      sellPosition: 'supply' as never,
+      buyReserve: 'reserve' as never,
+      amount: bigDecimal('1'),
+      user,
+    },
+  };
+
   describe(`When '${useTokenSwapOrder.name}' gets an intent quote with a permit`, () => {
     it('Then it signs the permit, prepares with it and submits the rotated quote id', async () => {
       server.use(
@@ -396,6 +405,75 @@ describe('Given the order hooks', () => {
         quoteId: 'order-quote',
         adapterContractSignature: signature,
       });
+    });
+  });
+
+  describe(`When '${useSupplySwapOrder.name}' gets an intent quote`, () => {
+    it('Then it signs the order and submits the signature', async () => {
+      server.use(
+        respond(SupplySwapQuoteQuery, {
+          __typename: 'PositionSwapByIntentApprovalsRequired',
+          quote,
+          approvals: [],
+        }),
+        respond(PrepareOrderQuery, {
+          __typename: 'PreparedOrder',
+          newQuoteId: 'rotated',
+          data: typedData,
+        }),
+        respondMutation(SubmitOrderMutation, receipt),
+      );
+      const { result } = renderHookWithinContext(() =>
+        useSupplySwapOrder(handler),
+      );
+
+      const outcome = await act(() => result.current[0](supplySwap));
+
+      expect(outcome._unsafeUnwrap()).toMatchObject({ orderId: 'order-1' });
+      expect(requestOf(SubmitOrderMutation)).toEqual({
+        bySignature: { quoteId: 'rotated', signature },
+      });
+      expect(handler.mock.calls.map(([plan]) => plan.__typename)).toEqual([
+        'OrderTypedData',
+      ]);
+    });
+  });
+
+  describe(`When '${useSupplySwapOrder.name}' gets a contract wallet's aToken swap`, () => {
+    it('Then it sends the approval, submits by transaction and sends the order transaction, never preparing', async () => {
+      server.use(
+        respond(SupplySwapQuoteQuery, {
+          __typename: 'PositionSwapByTransactionApprovalsRequired',
+          quote,
+          approvals: [
+            {
+              __typename: 'Erc20Approval',
+              byTransaction: transaction,
+              byPermit: null,
+            },
+          ],
+        }),
+        respondMutation(SubmitOrderMutation, {
+          __typename: 'OrderTransactionRequest',
+          transaction,
+          orderReceipt: receipt,
+        }),
+      );
+      const { result } = renderHookWithinContext(() =>
+        useSupplySwapOrder(handler),
+      );
+
+      const outcome = await act(() => result.current[0](supplySwap));
+
+      expect(outcome._unsafeUnwrap()).toMatchObject({ orderId: 'order-1' });
+      expect(requestOf(SubmitOrderMutation)).toEqual({
+        byTransaction: { quoteId: 'order-quote' },
+      });
+      expect(requestOf(PrepareOrderQuery)).toBeUndefined();
+      expect(handler.mock.calls.map(([plan]) => plan.__typename)).toEqual([
+        'Erc20Approval',
+        'OrderTransactionRequest',
+      ]);
     });
   });
 

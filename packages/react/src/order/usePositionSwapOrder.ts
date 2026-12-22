@@ -14,7 +14,7 @@ import type {
   OrderTypedData,
   PositionSwapAdapterContractApproval,
   PositionSwapAdapterTransactionApproval,
-  PositionSwapByIntentApprovalsRequired,
+  PositionSwapApprovalsRequired,
   RepayWithSupplyQuoteRequest,
   SupplySwapQuoteRequest,
   WithdrawSwapQuoteRequest,
@@ -27,6 +27,7 @@ import {
   type OrderError,
   type OrderHandler,
   signAndSubmit,
+  submit,
 } from './helpers';
 
 export type PositionSwapOrderPlan =
@@ -50,7 +51,7 @@ function usePositionSwapOrder<TRequest>(
     client: AaveClient,
     request: TRequest,
   ) => ResultAsync<
-    PositionSwapByIntentApprovalsRequired,
+    PositionSwapApprovalsRequired,
     SwapQuoteError | UnexpectedError
   >,
   handler: OrderHandler<PositionSwapOrderPlan>,
@@ -59,13 +60,17 @@ function usePositionSwapOrder<TRequest>(
 
   return useAsyncTask((request: TRequest) =>
     quote(client, request).andThen((result) =>
-      approve(result.approvals, handler).andThen((signatures) =>
-        signAndSubmit(
-          client,
-          { quoteId: result.quote.orderQuoteId, ...signatures },
-          handler,
-        ),
-      ),
+      approve(result.approvals, handler).andThen((signatures) => {
+        const quoteId = result.quote.orderQuoteId;
+
+        switch (result.__typename) {
+          case 'PositionSwapByIntentApprovalsRequired':
+            return signAndSubmit(client, { quoteId, ...signatures }, handler);
+
+          case 'PositionSwapByTransactionApprovalsRequired':
+            return submit(client, { byTransaction: { quoteId } }, handler);
+        }
+      }),
     ),
   );
 }
@@ -75,7 +80,9 @@ function usePositionSwapOrder<TRequest>(
  *
  * Runs the quote's approvals in order (an ERC-20 approval or permit, the
  * adapter's typed data to sign, or the adapter's credit delegation to send),
- * then signs and submits the order, resolving to its receipt.
+ * then signs and submits the order, resolving to its receipt. A contract
+ * wallet's swap that sells its aTokens is placed by transaction, through the
+ * handler's `OrderTransactionRequest` case.
  *
  * ```tsx
  * const [swap, { loading, error }] = useSupplySwapOrder((plan) => {

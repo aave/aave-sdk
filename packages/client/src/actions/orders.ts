@@ -12,6 +12,7 @@ import {
   type CancelOrderExecutionPlan,
   CancelOrderMutation,
   type CancelOrderRequest,
+  type CollateralSwapQuoteResult,
   type InsufficientBalanceError,
   type InsufficientLiquidityError,
   type LeverageApprovalsRequired,
@@ -28,6 +29,7 @@ import {
   type PaginatedOrdersResult,
   PendingOrdersQuery,
   type PendingOrdersRequest,
+  type PositionSwapApprovalsRequired,
   type PositionSwapByIntentApprovalsRequired,
   type PositionSwapQuoteResult,
   PrepareCancelOrderQuery,
@@ -142,6 +144,26 @@ function positionSwapQuote(
   }
 }
 
+function collateralSwapQuote(
+  result: CollateralSwapQuoteResult,
+): ResultAsync<
+  PositionSwapApprovalsRequired,
+  SwapQuoteError | UnexpectedError
+> {
+  switch (result.__typename) {
+    case 'PositionSwapByIntentApprovalsRequired':
+    case 'PositionSwapByTransactionApprovalsRequired':
+      return okAsync(result);
+
+    case 'InsufficientLiquidityError':
+    case 'AmountTooSmallError':
+      return ValidationError.fromGqlNode(result).asResultAsync();
+
+    default:
+      return unsupported(result);
+  }
+}
+
 /**
  * Fetches a quote to swap part of a supply into another reserve of the same market.
  *
@@ -164,12 +186,12 @@ export function supplySwapQuote(
   client: AaveClient,
   request: SupplySwapQuoteRequest,
 ): ResultAsync<
-  PositionSwapByIntentApprovalsRequired,
+  PositionSwapApprovalsRequired,
   SwapQuoteError | UnexpectedError
 > {
   return client
     .query(SupplySwapQuoteQuery, { request })
-    .andThen(positionSwapQuote);
+    .andThen(collateralSwapQuote);
 }
 
 /**
@@ -194,12 +216,12 @@ export function withdrawSwapQuote(
   client: AaveClient,
   request: WithdrawSwapQuoteRequest,
 ): ResultAsync<
-  PositionSwapByIntentApprovalsRequired,
+  PositionSwapApprovalsRequired,
   SwapQuoteError | UnexpectedError
 > {
   return client
     .query(WithdrawSwapQuoteQuery, { request })
-    .andThen(positionSwapQuote);
+    .andThen(collateralSwapQuote);
 }
 
 /**
