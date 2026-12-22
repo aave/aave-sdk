@@ -1,0 +1,34 @@
+packages/react/src/order/orders.test.ts
+  s_9edfbee612a18f::t_d1b66e026999d5 225-233
+  s_9edfbee612a18f::t_3903989dfe667a 411-479
+.changeset/calm-safes-presign.md
+  s_9edfbee612a18f::t_febde1a47bd3f0 1-7
+packages/client/src/actions/orders.ts
+  s_9edfbee612a18f::t_c22377c6f84eb4 15,32,147-166,189,194,219,224
+packages/graphql/schema.graphql
+  s_9edfbee612a18f::t_0e86a96785a0f1 1753-1760,2774,4302
+packages/graphql/src/fragments/swaps.ts
+  s_9edfbee612a18f::t_fb0f238f832526 313-328,330-338,345-352,354,362-364,374,381,389-391,401
+packages/graphql/src/graphql-env.d.ts
+  s_9edfbee612a18f::t_516ca720be067d 156,221,327
+packages/react/src/order/usePositionSwapOrder.ts
+  s_9edfbee612a18f::t_3f1b857e84d692 17,30,54,63-73,83-85
+packages/react/src/order/useSwapQuotes.ts
+  s_9edfbee612a18f::t_406a696753d969 14,95,98,103,122,125,130
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "730ae33df298499d04945b1c2bd081505942b0de",
+  "prompts": {},
+  "sessions": {
+    "s_9edfbee612a18f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6f8ec093-8b57-4581-8aa6-0ded685b9df5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Martin Grabina <mgrabina@itba.edu.ar>"
+    }
+  }
+}
