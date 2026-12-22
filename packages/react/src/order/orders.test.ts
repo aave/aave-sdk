@@ -439,11 +439,11 @@ describe('Given the order hooks', () => {
     });
   });
 
-  describe(`When '${useSupplySwapOrder.name}' gets a contract wallet's aToken swap`, () => {
+  describe(`When '${useSupplySwapOrder.name}' gets a transaction quote`, () => {
     it('Then it sends the approval, submits by transaction and sends the order transaction, never preparing', async () => {
       server.use(
         respond(SupplySwapQuoteQuery, {
-          __typename: 'PositionSwapByTransactionApprovalsRequired',
+          __typename: 'SwapByTransactionWithApprovalRequired',
           quote,
           approvals: [
             {

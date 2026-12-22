@@ -1750,14 +1750,6 @@ type PositionSwapByIntentApprovalsRequired {
   approvals: [PositionSwapApproval!]!
 }
 
-"""
-A contract wallet's aToken swap. Send the approvals, then place it with `submitOrder` `byTransaction`, which answers the `setPreSignature` transaction to send; it skips `prepareOrder`.
-"""
-type PositionSwapByTransactionApprovalsRequired {
-  quote: SwapQuote!
-  approvals: [PositionSwapApproval!]!
-}
-
 input PrepareCancelOrderRequest {
   id: OrderId!
 }
@@ -2771,7 +2763,7 @@ input SupplySwapQuoteRequest @oneOf {
   fromQuote: FromQuoteSupplySwapQuoteInput
 }
 
-union SupplySwapQuoteResult = PositionSwapByIntentApprovalsRequired | PositionSwapByTransactionApprovalsRequired | InsufficientLiquidityError | AmountTooSmallError
+union SupplySwapQuoteResult = PositionSwapByIntentApprovalsRequired | SwapByTransaction | SwapByTransactionWithApprovalRequired | InsufficientLiquidityError | AmountTooSmallError
 
 """How a settled order ended."""
 enum SwapActivityStatus {
@@ -4299,4 +4291,4 @@ input WithdrawSwapQuoteRequest @oneOf {
   fromQuote: FromQuoteWithdrawSwapQuoteInput
 }
 
-union WithdrawSwapQuoteResult = PositionSwapByIntentApprovalsRequired | PositionSwapByTransactionApprovalsRequired | InsufficientLiquidityError | AmountTooSmallError
+union WithdrawSwapQuoteResult = PositionSwapByIntentApprovalsRequired | SwapByTransaction | SwapByTransactionWithApprovalRequired | InsufficientLiquidityError | AmountTooSmallError

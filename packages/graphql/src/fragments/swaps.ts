@@ -310,29 +310,14 @@ export type PositionSwapByIntentApprovalsRequired = FragmentOf<
   typeof PositionSwapByIntentApprovalsRequiredFragment
 >;
 
-export const PositionSwapByTransactionApprovalsRequiredFragment = graphql(
-  `fragment PositionSwapByTransactionApprovalsRequired on PositionSwapByTransactionApprovalsRequired {
-    __typename
-    quote {
-      ...SwapQuote
-    }
-    approvals {
-      ...PositionSwapApproval
-    }
-  }`,
-  [SwapQuoteFragment, PositionSwapApprovalFragment],
-);
-export type PositionSwapByTransactionApprovalsRequired = FragmentOf<
-  typeof PositionSwapByTransactionApprovalsRequiredFragment
->;
-
 /**
- * A position swap quote that needs approvals first: placed by signing an
- * order, or, for a contract wallet selling its aTokens, by transaction.
+ * A supply or withdraw swap quote that can be placed: by signing an order, or
+ * by transaction (a contract wallet selling its aTokens).
  */
 export type PositionSwapApprovalsRequired =
   | PositionSwapByIntentApprovalsRequired
-  | PositionSwapByTransactionApprovalsRequired;
+  | SwapByTransaction
+  | SwapByTransactionWithApprovalRequired;
 
 /**
  * The result of a borrow swap or repay-with-supply quote.
@@ -359,8 +344,11 @@ export const SupplySwapQuoteResultFragment: FragmentDocumentFor<
     ... on PositionSwapByIntentApprovalsRequired {
       ...PositionSwapByIntentApprovalsRequired
     }
-    ... on PositionSwapByTransactionApprovalsRequired {
-      ...PositionSwapByTransactionApprovalsRequired
+    ... on SwapByTransaction {
+      ...SwapByTransaction
+    }
+    ... on SwapByTransactionWithApprovalRequired {
+      ...SwapByTransactionWithApprovalRequired
     }
     ... on InsufficientLiquidityError {
       ...InsufficientLiquidityError
@@ -371,7 +359,8 @@ export const SupplySwapQuoteResultFragment: FragmentDocumentFor<
   }`,
   [
     PositionSwapByIntentApprovalsRequiredFragment,
-    PositionSwapByTransactionApprovalsRequiredFragment,
+    SwapByTransactionFragment,
+    SwapByTransactionWithApprovalRequiredFragment,
     InsufficientLiquidityErrorFragment,
     AmountTooSmallErrorFragment,
   ],
@@ -386,8 +375,11 @@ export const WithdrawSwapQuoteResultFragment: FragmentDocumentFor<
     ... on PositionSwapByIntentApprovalsRequired {
       ...PositionSwapByIntentApprovalsRequired
     }
-    ... on PositionSwapByTransactionApprovalsRequired {
-      ...PositionSwapByTransactionApprovalsRequired
+    ... on SwapByTransaction {
+      ...SwapByTransaction
+    }
+    ... on SwapByTransactionWithApprovalRequired {
+      ...SwapByTransactionWithApprovalRequired
     }
     ... on InsufficientLiquidityError {
       ...InsufficientLiquidityError
@@ -398,7 +390,8 @@ export const WithdrawSwapQuoteResultFragment: FragmentDocumentFor<
   }`,
   [
     PositionSwapByIntentApprovalsRequiredFragment,
-    PositionSwapByTransactionApprovalsRequiredFragment,
+    SwapByTransactionFragment,
+    SwapByTransactionWithApprovalRequiredFragment,
     InsufficientLiquidityErrorFragment,
     AmountTooSmallErrorFragment,
   ],

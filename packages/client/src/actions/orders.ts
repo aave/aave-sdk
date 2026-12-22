@@ -152,7 +152,8 @@ function collateralSwapQuote(
 > {
   switch (result.__typename) {
     case 'PositionSwapByIntentApprovalsRequired':
-    case 'PositionSwapByTransactionApprovalsRequired':
+    case 'SwapByTransaction':
+    case 'SwapByTransactionWithApprovalRequired':
       return okAsync(result);
 
     case 'InsufficientLiquidityError':

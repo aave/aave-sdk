@@ -4,4 +4,4 @@
 "@aave/react": patch
 ---
 
-**fix:** a contract wallet's supply or withdraw swap that sells its aTokens is now placed with `submitOrder` `byTransaction`, through the handler's `OrderTransactionRequest` case
+**fix:** supply and withdraw swap quotes can now answer the token swap `SwapByTransaction` variants, and `useSupplySwapOrder` and `useWithdrawSwapOrder` place them by transaction through the handler's `OrderTransactionRequest` case

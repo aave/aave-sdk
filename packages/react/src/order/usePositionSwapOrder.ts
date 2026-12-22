@@ -59,19 +59,30 @@ function usePositionSwapOrder<TRequest>(
   const client = useAaveClient();
 
   return useAsyncTask((request: TRequest) =>
-    quote(client, request).andThen((result) =>
-      approve(result.approvals, handler).andThen((signatures) => {
-        const quoteId = result.quote.orderQuoteId;
+    quote(client, request).andThen((result) => {
+      const approvals = 'approvals' in result ? result.approvals : [];
+      const quoteId = result.quote.orderQuoteId;
 
+      return approve(approvals, handler).andThen((signatures) => {
         switch (result.__typename) {
           case 'PositionSwapByIntentApprovalsRequired':
             return signAndSubmit(client, { quoteId, ...signatures }, handler);
 
-          case 'PositionSwapByTransactionApprovalsRequired':
-            return submit(client, { byTransaction: { quoteId } }, handler);
+          case 'SwapByTransaction':
+          case 'SwapByTransactionWithApprovalRequired':
+            return submit(
+              client,
+              {
+                byTransaction: {
+                  quoteId,
+                  permitSig: signatures.permitSig?.value,
+                },
+              },
+              handler,
+            );
         }
-      }),
-    ),
+      });
+    }),
   );
 }
 
