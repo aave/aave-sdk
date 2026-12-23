@@ -1,5 +1,15 @@
 # @aave/graphql
 
+## 0.18.0
+
+### Minor Changes
+
+- 0b3e8cb: **feat:** supply and withdraw swap quotes can now answer the token swap `SwapByTransaction` variants, and `useSupplySwapOrder` and `useWithdrawSwapOrder` place them by transaction through the handler's `OrderTransactionRequest` case. `supplySwapQuote` and `withdrawSwapQuote` now return a union, so narrow on `__typename` before reading `approvals`
+
+### Patch Changes
+
+- 0b3e8cb: **fix:** an EIP-7702 wallet that wraps a permit's or the adapter approval's signature now sends the quote's `byTransaction` grant instead
+
 ## 0.17.0
 
 ### Minor Changes
