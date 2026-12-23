@@ -181,7 +181,7 @@ function collateralSwapQuote(
  *
  * @param client - Aave client.
  * @param request - A `market`, `limit` or `fromQuote` quote request.
- * @returns The quote and the approvals to sign or send before `prepareOrder`.
+ * @returns The quote, and whether it executes by signature (approvals, then `prepareOrder`) or by transaction (any approvals, then `submitOrder` with `byTransaction`).
  */
 export function supplySwapQuote(
   client: AaveClient,
@@ -211,7 +211,7 @@ export function supplySwapQuote(
  *
  * @param client - Aave client.
  * @param request - A `market`, `limit` or `fromQuote` quote request.
- * @returns The quote and the approvals to sign or send before `prepareOrder`.
+ * @returns The quote, and whether it executes by signature (approvals, then `prepareOrder`) or by transaction (any approvals, then `submitOrder` with `byTransaction`).
  */
 export function withdrawSwapQuote(
   client: AaveClient,
