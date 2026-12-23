@@ -2777,7 +2777,7 @@ input SupplySwapQuoteRequest @oneOf {
   fromQuote: FromQuoteSupplySwapQuoteInput
 }
 
-union SupplySwapQuoteResult = PositionSwapByIntentApprovalsRequired | InsufficientLiquidityError | AmountTooSmallError
+union SupplySwapQuoteResult = PositionSwapByIntentApprovalsRequired | SwapByTransaction | SwapByTransactionWithApprovalRequired | InsufficientLiquidityError | AmountTooSmallError
 
 """How a settled order ended."""
 enum SwapActivityStatus {
@@ -4305,4 +4305,4 @@ input WithdrawSwapQuoteRequest @oneOf {
   fromQuote: FromQuoteWithdrawSwapQuoteInput
 }
 
-union WithdrawSwapQuoteResult = PositionSwapByIntentApprovalsRequired | InsufficientLiquidityError | AmountTooSmallError
+union WithdrawSwapQuoteResult = PositionSwapByIntentApprovalsRequired | SwapByTransaction | SwapByTransactionWithApprovalRequired | InsufficientLiquidityError | AmountTooSmallError
