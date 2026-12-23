@@ -12,6 +12,7 @@ import {
   type CancelOrderExecutionPlan,
   CancelOrderMutation,
   type CancelOrderRequest,
+  type CollateralSwapQuoteResult,
   type InsufficientBalanceError,
   type InsufficientLiquidityError,
   type LeverageApprovalsRequired,
@@ -28,6 +29,7 @@ import {
   type PaginatedOrdersResult,
   PendingOrdersQuery,
   type PendingOrdersRequest,
+  type PositionSwapApprovalsRequired,
   type PositionSwapByIntentApprovalsRequired,
   type PositionSwapQuoteResult,
   PrepareCancelOrderQuery,
@@ -142,6 +144,27 @@ function positionSwapQuote(
   }
 }
 
+function collateralSwapQuote(
+  result: CollateralSwapQuoteResult,
+): ResultAsync<
+  PositionSwapApprovalsRequired,
+  SwapQuoteError | UnexpectedError
+> {
+  switch (result.__typename) {
+    case 'PositionSwapByIntentApprovalsRequired':
+    case 'SwapByTransaction':
+    case 'SwapByTransactionWithApprovalRequired':
+      return okAsync(result);
+
+    case 'InsufficientLiquidityError':
+    case 'AmountTooSmallError':
+      return ValidationError.fromGqlNode(result).asResultAsync();
+
+    default:
+      return unsupported(result);
+  }
+}
+
 /**
  * Fetches a quote to swap part of a supply into another reserve of the same market.
  *
@@ -158,18 +181,18 @@ function positionSwapQuote(
  *
  * @param client - Aave client.
  * @param request - A `market`, `limit` or `fromQuote` quote request.
- * @returns The quote and the approvals to sign or send before `prepareOrder`.
+ * @returns The quote, and whether it executes by signature (approvals, then `prepareOrder`) or by transaction (any approvals, then `submitOrder` with `byTransaction`).
  */
 export function supplySwapQuote(
   client: AaveClient,
   request: SupplySwapQuoteRequest,
 ): ResultAsync<
-  PositionSwapByIntentApprovalsRequired,
+  PositionSwapApprovalsRequired,
   SwapQuoteError | UnexpectedError
 > {
   return client
     .query(SupplySwapQuoteQuery, { request })
-    .andThen(positionSwapQuote);
+    .andThen(collateralSwapQuote);
 }
 
 /**
@@ -188,18 +211,18 @@ export function supplySwapQuote(
  *
  * @param client - Aave client.
  * @param request - A `market`, `limit` or `fromQuote` quote request.
- * @returns The quote and the approvals to sign or send before `prepareOrder`.
+ * @returns The quote, and whether it executes by signature (approvals, then `prepareOrder`) or by transaction (any approvals, then `submitOrder` with `byTransaction`).
  */
 export function withdrawSwapQuote(
   client: AaveClient,
   request: WithdrawSwapQuoteRequest,
 ): ResultAsync<
-  PositionSwapByIntentApprovalsRequired,
+  PositionSwapApprovalsRequired,
   SwapQuoteError | UnexpectedError
 > {
   return client
     .query(WithdrawSwapQuoteQuery, { request })
-    .andThen(positionSwapQuote);
+    .andThen(collateralSwapQuote);
 }
 
 /**

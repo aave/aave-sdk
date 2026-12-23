@@ -11,6 +11,7 @@ import {
 import {
   BorrowSwapQuoteQuery,
   type BorrowSwapQuoteRequest,
+  type CollateralSwapQuoteResult,
   type LeverageApprovalsRequired,
   LeverageQuoteQuery,
   type LeverageQuoteRequest,
@@ -91,15 +92,15 @@ export function useTokenSwapQuote({
  */
 export function useSupplySwapQuote(
   args: SupplySwapQuoteRequest & Suspendable,
-): SuspenseResult<PositionSwapQuoteResult>;
+): SuspenseResult<CollateralSwapQuoteResult>;
 export function useSupplySwapQuote(
   args: SupplySwapQuoteRequest,
-): ReadResult<PositionSwapQuoteResult>;
+): ReadResult<CollateralSwapQuoteResult>;
 export function useSupplySwapQuote({
   suspense = false,
   ...request
 }: SupplySwapQuoteRequest &
-  SuspenseArg): SuspendableResult<PositionSwapQuoteResult> {
+  SuspenseArg): SuspendableResult<CollateralSwapQuoteResult> {
   return useSuspendableQuery({
     document: SupplySwapQuoteQuery,
     variables: { request: request as SupplySwapQuoteRequest },
@@ -118,15 +119,15 @@ export function useSupplySwapQuote({
  */
 export function useWithdrawSwapQuote(
   args: WithdrawSwapQuoteRequest & Suspendable,
-): SuspenseResult<PositionSwapQuoteResult>;
+): SuspenseResult<CollateralSwapQuoteResult>;
 export function useWithdrawSwapQuote(
   args: WithdrawSwapQuoteRequest,
-): ReadResult<PositionSwapQuoteResult>;
+): ReadResult<CollateralSwapQuoteResult>;
 export function useWithdrawSwapQuote({
   suspense = false,
   ...request
 }: WithdrawSwapQuoteRequest &
-  SuspenseArg): SuspendableResult<PositionSwapQuoteResult> {
+  SuspenseArg): SuspendableResult<CollateralSwapQuoteResult> {
   return useSuspendableQuery({
     document: WithdrawSwapQuoteQuery,
     variables: { request: request as WithdrawSwapQuoteRequest },

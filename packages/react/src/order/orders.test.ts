@@ -32,7 +32,7 @@ import {
   vi,
 } from 'vitest';
 import { renderHookWithinContext } from '../test-utils';
-import type { OrderHandlerResult } from './helpers';
+import { approve, type OrderHandlerResult } from './helpers';
 import { useCancelOrder } from './useCancelOrder';
 import { useLeverage } from './useLeverage';
 import { useOrderStatus, usePendingOrders } from './useOrderStatus';
@@ -42,7 +42,7 @@ import { useTokenSwapOrder } from './useTokenSwapOrder';
 
 const user = evmAddress('0x000000000000000000000000000000000000dEaD');
 const token = evmAddress('0x0000000000000000000000000000000000000001');
-const signature = signatureFrom('0x1234');
+const signature = signatureFrom(`0x${'ab'.repeat(65)}`);
 const mined: TransactionExecutionResult = {
   txHash: txHash(
     '0x1111111111111111111111111111111111111111111111111111111111111111',
@@ -222,6 +222,15 @@ describe('Given the order hooks', () => {
     },
   };
 
+  const supplySwap = {
+    market: {
+      sellPosition: 'supply' as never,
+      buyReserve: 'reserve' as never,
+      amount: bigDecimal('1'),
+      user,
+    },
+  };
+
   describe(`When '${useTokenSwapOrder.name}' gets an intent quote with a permit`, () => {
     it('Then it signs the permit, prepares with it and submits the rotated quote id', async () => {
       server.use(
@@ -396,6 +405,75 @@ describe('Given the order hooks', () => {
         quoteId: 'order-quote',
         adapterContractSignature: signature,
       });
+    });
+  });
+
+  describe(`When '${useSupplySwapOrder.name}' gets an intent quote`, () => {
+    it('Then it signs the order and submits the signature', async () => {
+      server.use(
+        respond(SupplySwapQuoteQuery, {
+          __typename: 'PositionSwapByIntentApprovalsRequired',
+          quote,
+          approvals: [],
+        }),
+        respond(PrepareOrderQuery, {
+          __typename: 'PreparedOrder',
+          newQuoteId: 'rotated',
+          data: typedData,
+        }),
+        respondMutation(SubmitOrderMutation, receipt),
+      );
+      const { result } = renderHookWithinContext(() =>
+        useSupplySwapOrder(handler),
+      );
+
+      const outcome = await act(() => result.current[0](supplySwap));
+
+      expect(outcome._unsafeUnwrap()).toMatchObject({ orderId: 'order-1' });
+      expect(requestOf(SubmitOrderMutation)).toEqual({
+        bySignature: { quoteId: 'rotated', signature },
+      });
+      expect(handler.mock.calls.map(([plan]) => plan.__typename)).toEqual([
+        'OrderTypedData',
+      ]);
+    });
+  });
+
+  describe(`When '${useSupplySwapOrder.name}' gets a transaction quote`, () => {
+    it('Then it sends the approval, submits by transaction and sends the order transaction, never preparing', async () => {
+      server.use(
+        respond(SupplySwapQuoteQuery, {
+          __typename: 'SwapByTransactionWithApprovalRequired',
+          quote,
+          approvals: [
+            {
+              __typename: 'Erc20Approval',
+              byTransaction: transaction,
+              byPermit: null,
+            },
+          ],
+        }),
+        respondMutation(SubmitOrderMutation, {
+          __typename: 'OrderTransactionRequest',
+          transaction,
+          orderReceipt: receipt,
+        }),
+      );
+      const { result } = renderHookWithinContext(() =>
+        useSupplySwapOrder(handler),
+      );
+
+      const outcome = await act(() => result.current[0](supplySwap));
+
+      expect(outcome._unsafeUnwrap()).toMatchObject({ orderId: 'order-1' });
+      expect(requestOf(SubmitOrderMutation)).toEqual({
+        byTransaction: { quoteId: 'order-quote' },
+      });
+      expect(requestOf(PrepareOrderQuery)).toBeUndefined();
+      expect(handler.mock.calls.map(([plan]) => plan.__typename)).toEqual([
+        'Erc20Approval',
+        'OrderTransactionRequest',
+      ]);
     });
   });
 
@@ -684,5 +762,84 @@ describe('Given the order hooks', () => {
         orderQuoteId: 'order-quote',
       });
     });
+  });
+});
+
+describe(`Given '${approve.name}' and an approval a 7702 account can also grant by transaction`, () => {
+  // An Alchemy MAv2 7702 account's 72-byte form.
+  const wrapped = signatureFrom(`0x0000000000ff00${'ab'.repeat(65)}`);
+  const wrappingWallet = () =>
+    vi.fn((plan: { __typename: string }) =>
+      handler(plan).map((result) => (result === signature ? wrapped : result)),
+    );
+
+  it.each(['Erc20Approval', 'OrderErc20Approval'])(
+    'When the wallet wraps the %s permit, Then it sends the approval transaction and keeps no permit',
+    async (typename) => {
+      const approval = {
+        __typename: typename,
+        byTransaction: transaction,
+        byPermit: permit,
+      };
+      const wallet = wrappingWallet();
+
+      const result = await approve([approval as never], wallet);
+
+      expect(result._unsafeUnwrap()).toEqual({});
+      expect(wallet.mock.calls.map(([plan]) => plan)).toEqual([
+        approval,
+        { ...approval, byPermit: null },
+      ]);
+    },
+  );
+
+  it.each([
+    [
+      'PositionSwapAdapterContractApproval',
+      'PositionSwapAdapterTransactionApproval',
+    ],
+    ['OrderAdapterApproval', 'OrderAdapterTransactionApproval'],
+  ])(
+    'When the wallet wraps the %s signature, Then it sends the %s and keeps no signature',
+    async (contract, grant) => {
+      const wallet = wrappingWallet();
+
+      const result = await approve(
+        [
+          {
+            __typename: contract,
+            bySignature: typedData,
+            byTransactionFallback: transaction,
+          } as never,
+        ],
+        wallet,
+      );
+
+      expect(result._unsafeUnwrap()).toEqual({});
+      expect(wallet.mock.calls.map(([plan]) => plan)).toEqual([
+        expect.objectContaining({ __typename: contract }),
+        { __typename: grant, byTransaction: transaction },
+      ]);
+    },
+  );
+
+  it('When the wallet signs raw ECDSA, Then it keeps the signature and sends nothing', async () => {
+    const wallet = vi.fn(() => okAsync(signature));
+
+    const result = await approve(
+      [
+        {
+          __typename: 'OrderAdapterApproval',
+          bySignature: typedData,
+          byTransactionFallback: transaction,
+        } as never,
+      ],
+      wallet,
+    );
+
+    expect(result._unsafeUnwrap()).toEqual({
+      adapterContractSignature: signature,
+    });
+    expect(wallet).toHaveBeenCalledTimes(1);
   });
 });

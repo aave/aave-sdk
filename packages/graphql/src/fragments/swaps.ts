@@ -128,14 +128,21 @@ export const Erc20ApprovalFragment = graphql(
 );
 export type Erc20Approval = FragmentOf<typeof Erc20ApprovalFragment>;
 
+/**
+ * `byTransaction` is aliased to `byTransactionFallback`: it is nullable here, and GraphQL
+ * cannot merge it with the other approvals' `byTransaction: TransactionRequest!`.
+ */
 export const PositionSwapAdapterContractApprovalFragment = graphql(
   `fragment PositionSwapAdapterContractApproval on PositionSwapAdapterContractApproval {
     __typename
     bySignature {
       ...OrderTypedData
     }
+    byTransactionFallback: byTransaction {
+      ...TransactionRequest
+    }
   }`,
-  [OrderTypedDataFragment],
+  [OrderTypedDataFragment, TransactionRequestFragment],
 );
 export type PositionSwapAdapterContractApproval = FragmentOf<
   typeof PositionSwapAdapterContractApprovalFragment
@@ -311,15 +318,32 @@ export type PositionSwapByIntentApprovalsRequired = FragmentOf<
 >;
 
 /**
- * The result of a supply swap, withdraw swap, borrow swap or repay-with-supply quote.
+ * A supply or withdraw swap quote that can be placed: by signing an order, or
+ * by transaction (a contract wallet selling its aTokens).
+ */
+export type PositionSwapApprovalsRequired =
+  | PositionSwapByIntentApprovalsRequired
+  | SwapByTransaction
+  | SwapByTransactionWithApprovalRequired;
+
+/**
+ * The result of a borrow swap or repay-with-supply quote.
  */
 export type PositionSwapQuoteResult =
   | PositionSwapByIntentApprovalsRequired
   | InsufficientLiquidityError
   | AmountTooSmallError;
 
+/**
+ * The result of a supply swap or withdraw swap quote.
+ */
+export type CollateralSwapQuoteResult =
+  | PositionSwapApprovalsRequired
+  | InsufficientLiquidityError
+  | AmountTooSmallError;
+
 export const SupplySwapQuoteResultFragment: FragmentDocumentFor<
-  PositionSwapQuoteResult,
+  CollateralSwapQuoteResult,
   'SupplySwapQuoteResult'
 > = graphql(
   `fragment SupplySwapQuoteResult on SupplySwapQuoteResult {
@@ -327,6 +351,12 @@ export const SupplySwapQuoteResultFragment: FragmentDocumentFor<
     ... on PositionSwapByIntentApprovalsRequired {
       ...PositionSwapByIntentApprovalsRequired
     }
+    ... on SwapByTransaction {
+      ...SwapByTransaction
+    }
+    ... on SwapByTransactionWithApprovalRequired {
+      ...SwapByTransactionWithApprovalRequired
+    }
     ... on InsufficientLiquidityError {
       ...InsufficientLiquidityError
     }
@@ -336,13 +366,15 @@ export const SupplySwapQuoteResultFragment: FragmentDocumentFor<
   }`,
   [
     PositionSwapByIntentApprovalsRequiredFragment,
+    SwapByTransactionFragment,
+    SwapByTransactionWithApprovalRequiredFragment,
     InsufficientLiquidityErrorFragment,
     AmountTooSmallErrorFragment,
   ],
 );
 
 export const WithdrawSwapQuoteResultFragment: FragmentDocumentFor<
-  PositionSwapQuoteResult,
+  CollateralSwapQuoteResult,
   'WithdrawSwapQuoteResult'
 > = graphql(
   `fragment WithdrawSwapQuoteResult on WithdrawSwapQuoteResult {
@@ -350,6 +382,12 @@ export const WithdrawSwapQuoteResultFragment: FragmentDocumentFor<
     ... on PositionSwapByIntentApprovalsRequired {
       ...PositionSwapByIntentApprovalsRequired
     }
+    ... on SwapByTransaction {
+      ...SwapByTransaction
+    }
+    ... on SwapByTransactionWithApprovalRequired {
+      ...SwapByTransactionWithApprovalRequired
+    }
     ... on InsufficientLiquidityError {
       ...InsufficientLiquidityError
     }
@@ -359,6 +397,8 @@ export const WithdrawSwapQuoteResultFragment: FragmentDocumentFor<
   }`,
   [
     PositionSwapByIntentApprovalsRequiredFragment,
+    SwapByTransactionFragment,
+    SwapByTransactionWithApprovalRequiredFragment,
     InsufficientLiquidityErrorFragment,
     AmountTooSmallErrorFragment,
   ],
