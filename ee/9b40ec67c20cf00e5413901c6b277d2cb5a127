@@ -1,0 +1,22 @@
+.changeset/calm-safes-presign.md
+  s_9edfbee612a18f::t_f1804d91a2c650 2-4,7
+packages/client/src/actions/orders.ts
+  s_9edfbee612a18f::t_bc3ae98d37ce6a 184
+  s_9edfbee612a18f::t_c32c0012b8e107 214
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ee9b40ec67c20cf00e5413901c6b277d2cb5a127",
+  "prompts": {},
+  "sessions": {
+    "s_9edfbee612a18f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6f8ec093-8b57-4581-8aa6-0ded685b9df5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Martin Grabina <mgrabina@itba.edu.ar>"
+    }
+  }
+}
